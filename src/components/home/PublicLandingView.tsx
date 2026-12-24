@@ -1537,7 +1537,48 @@ export const PublicLandingView: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-white/70">
-            <span>Built in Mpumalanga &bull; Level 1 B-BBEE &bull; 100% CAPS Aligned</span>
+            <a
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                setCurrentTab('landing');
+                if (typeof window !== 'undefined') {
+                  window.history.pushState({}, '', '/');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }}
+              className="text-white/90 hover:text-[#FFB612] hover:underline font-semibold"
+            >
+              Home
+            </a>
+            <a
+              href="/about"
+              onClick={(e) => {
+                e.preventDefault();
+                setCurrentTab('about');
+                if (typeof window !== 'undefined') {
+                  window.history.pushState({}, '', '/about');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }}
+              className="text-white/90 hover:text-[#FFB612] hover:underline font-semibold"
+            >
+              About NEXOVIAN
+            </a>
+            <a
+              href="/papers"
+              onClick={(e) => {
+                e.preventDefault();
+                setCurrentTab('papers');
+                if (typeof window !== 'undefined') {
+                  window.history.pushState({}, '', '/papers');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }}
+              className="text-white/90 hover:text-[#FFB612] hover:underline font-semibold"
+            >
+              Past Papers
+            </a>
             <a
               href="/about-the-founder"
               onClick={(e) => {
@@ -1550,7 +1591,7 @@ export const PublicLandingView: React.FC = () => {
               }}
               className="text-white/90 hover:text-[#FFB612] hover:underline font-semibold"
             >
-              About The Founder
+              About the Founder
             </a>
             <a
               href={WHATSAPP_URL}

@@ -127,7 +127,7 @@ export const Footer: React.FC = () => {
               }}
               className="hover:text-[#fbbf24] text-slate-300 transition-colors cursor-pointer"
             >
-              <span>About The Founder</span>
+              <span>About the Founder</span>
             </a>
 
             <a
