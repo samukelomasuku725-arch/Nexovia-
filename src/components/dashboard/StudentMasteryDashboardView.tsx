@@ -241,13 +241,17 @@ export const StudentMasteryDashboardView: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#0F0F0F] text-[#F8FAFC] pb-24 md:pb-12 transition-colors w-full max-w-[100vw] overflow-x-hidden">
-      {/* Paystack 2-Day Free Trial / Active Subscription Banner */}
+      {/* Paystack 7-Day Free Trial / Active Subscription Banner */}
       {isSubActive && isOnTrial && (
         <div className="bg-amber-500/15 border-b border-amber-400/50 text-amber-200 px-4 py-2 text-xs font-bold">
           <div className="max-w-7xl mx-auto w-full flex items-center justify-between gap-2">
             <span className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-amber-400" />
-              <span>Active (2-Day Free Trial) &mdash; Trial ends on {nextBillingFormatted} &bull; Next payment R60 on {nextBillingFormatted}</span>
+              <span>
+                {(paystackRecord?.days_remaining || 0) <= 1
+                  ? 'Trial ends today'
+                  : `Free Trial: ${paystackRecord?.days_remaining || 7} days left - R60/month after`}
+              </span>
             </span>
             <button
               onClick={() => {
@@ -289,17 +293,15 @@ export const StudentMasteryDashboardView: React.FC = () => {
               <AlertCircle className="w-4 h-4 text-red-500" />
               <span>
                 {paystackRecord?.status === 'cancelled'
-                  ? 'Subscription Cancelled (R0 Due)'
-                  : paystackRecord?.status === 'expired'
-                  ? 'Trial Expired'
-                  : 'Trial Not Started'}
+                  ? 'Subscription Cancelled'
+                  : 'Your 7-Day Free Trial ended'}
               </span>
             </span>
             <button
               onClick={handleStartTrial}
               className="px-3 py-1 rounded-lg bg-[#FFB612] hover:bg-yellow-400 text-black font-black text-xs transition-colors cursor-pointer"
             >
-              Start 2-Day Free Trial - Then R60/month
+              Subscribe R60/month
             </button>
           </div>
         </div>

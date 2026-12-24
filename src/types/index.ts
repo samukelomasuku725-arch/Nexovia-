@@ -30,6 +30,11 @@ export interface Lesson {
     sections: {
       heading: string;
       body: string;
+      qaCards?: {
+        label?: string;
+        question: string;
+        answer: string;
+      }[];
       codeBlock?: {
         language: string;
         code: string;
@@ -44,6 +49,24 @@ export interface Lesson {
   exercise?: InteractiveExercise;
   quiz?: QuizQuestion[];
   audioScript?: string;
+  diagramPlaceholder?: {
+    title: string;
+    subtitle?: string;
+    labels?: string[];
+  };
+  tradeTerms?: {
+    term: string;
+    englishExplanation: string;
+    homeExplanations?: Partial<Record<SALanguageCode, string>>;
+  }[];
+  practicalTask?: {
+    title: string;
+    steps: string[];
+    safetyCheck?: string;
+    expectedOutcome: string;
+  };
+  toolsNeeded?: string[];
+  safetyWarning?: string;
 }
 
 export interface Module {

@@ -87,7 +87,7 @@ export const UnlockCodeView: React.FC = () => {
       });
       const data = await res.json();
       if (!res.ok || !data?.success) {
-        setError(data?.error || 'Code not found or already used. Start your 2-day free trial via Paystack instead.');
+        setError(data?.error || 'Code not found or already used. Start your 7-Day Free Trial instead.');
         return;
       }
 
@@ -103,7 +103,7 @@ export const UnlockCodeView: React.FC = () => {
         }
       }, 1500);
     } catch {
-      setError('Unable to verify code right now. Please start your 2-day free trial with Paystack.');
+      setError('Unable to verify code right now. Please start your 7-Day Free Trial.');
     }
   };
 
@@ -152,10 +152,10 @@ export const UnlockCodeView: React.FC = () => {
             </div>
 
             <h1 className="font-display font-black text-2xl text-white tracking-tight">
-              Start Your 2-Day Free Trial
+              Start Your 7-Day Free Trial
             </h1>
             <p className="text-xs text-slate-300">
-              Try Nexovian free for 2 days (Study Guides, AI Tutor &amp; Past Papers). First R60 charge starts after 2 days. Cancel anytime for R0.
+              7 days free, then R60/month. No card needed to start.
             </p>
 
             <button
@@ -166,7 +166,7 @@ export const UnlockCodeView: React.FC = () => {
             >
               <Sparkles className="w-4 h-4 text-black" />
               <span>
-                {startingTrial ? 'Connecting Paystack...' : 'Start 2-Day Free Trial - Then R60/month'}
+                {startingTrial ? 'Connecting Paystack...' : 'Start 7-Day Free Trial'}
               </span>
             </button>
           </div>
@@ -232,7 +232,7 @@ export const UnlockCodeView: React.FC = () => {
             <span>NEXOVIAN (Pty) Ltd &bull; Reg: 2026/845572/07</span>
           </div>
           <span className="text-[11px] text-slate-600 font-mono">
-            2-Day Free Trial, then R60/month &bull; nexovian.group
+            7-Day Free Trial, then R60/month &bull; nexovian.group
           </span>
         </div>
       </footer>

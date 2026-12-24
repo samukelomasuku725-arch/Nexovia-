@@ -2,24 +2,33 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  *
- * NEXOVIAN - 2-DAY FREE TRIAL LANDING PAGE
+ * NEXOVIAN - 7-DAY FREE TRIAL LANDING PAGE
  */
 
 import React, { useState } from 'react';
 import { ArrowLeft, Sparkles, CreditCard, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLearning } from '../../context/LearningContext';
-import { startTwoDayFreeTrialCheckout } from '../../services/paystackService';
+import { startSevenDayFreeTrialCheckout } from '../../services/paystackService';
 import { supabase } from '../../supabase';
 import TestOneRandButton from './TestOneRandButton';
 
 export const TrialLandingView: React.FC = () => {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const { setCurrentTab } = useLearning();
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleStartTrial = async () => {
+    if (!isAuthenticated) {
+      if (typeof window !== 'undefined') {
+        window.location.href = '/signup?next=' + encodeURIComponent('/home');
+      } else {
+        setCurrentTab('signup');
+      }
+      return;
+    }
+
     const {
       data: { user: authUser }
     } = await supabase.auth.getUser();
@@ -32,7 +41,7 @@ export const TrialLandingView: React.FC = () => {
 
     setLoading(true);
     setErrorMsg(null);
-    const res = await startTwoDayFreeTrialCheckout({
+    const res = await startSevenDayFreeTrialCheckout({
       user: { id: authUser.id, email: authUser.email, name: user?.name },
       onRequireAuth: () => {
         if (typeof window !== 'undefined') {
@@ -61,7 +70,7 @@ export const TrialLandingView: React.FC = () => {
         </button>
         <div className="flex items-center gap-2 text-amber-400 font-medium">
           <Sparkles className="w-3.5 h-3.5" />
-          <span>2-Day Free Trial &bull; Paystack</span>
+          <span>7-Day Free Trial</span>
         </div>
       </div>
 
@@ -71,7 +80,7 @@ export const TrialLandingView: React.FC = () => {
           NEXOVIAN
         </h1>
         <p className="text-lg sm:text-xl font-medium text-gray-200 mb-1">
-          Grade 4 to University &amp; CAPS Study Guides
+          Grade 4 to University, TVET &amp; Trade Skills
         </p>
         <p className="text-lg sm:text-xl font-medium text-amber-400">
           All 11 Official South African Languages
@@ -80,11 +89,14 @@ export const TrialLandingView: React.FC = () => {
 
       {/* Card Section */}
       <div className="bg-white max-w-[460px] mx-auto -mt-[30px] mb-8 p-6 sm:p-8 rounded-[20px] shadow-[0_10px_30px_rgba(0,0,0,0.1)] text-center border border-gray-100/80">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-700 text-[11px] font-mono font-bold uppercase mb-3">
+          <span>7-DAY FREE TRIAL</span>
+        </div>
         <h2 className="text-2xl font-bold text-gray-900 mb-1 tracking-tight">
-          Unlock Full Access
+          7-Day Free Trial
         </h2>
         <p className="text-gray-600 text-sm mb-5">
-          2-Day Free Trial &bull; First payment of R60 in 2 days &bull; Cancel anytime for R0
+          7 days free, then R60/month. No card needed to start.
         </p>
 
         {errorMsg && (
@@ -102,20 +114,24 @@ export const TrialLandingView: React.FC = () => {
         >
           <CreditCard className="w-5 h-5" />
           <span>
-            {loading ? 'Connecting Paystack...' : 'Start 2-Day Free Trial - Then R60/month'}
+            {loading
+              ? 'Connecting Paystack...'
+              : isAuthenticated
+              ? 'Subscribe R60/month'
+              : 'Start 7-Day Free Trial'}
           </span>
         </button>
 
         <TestOneRandButton className="mt-3" />
 
         <p className="text-[13px] text-[#666666] mt-5 leading-relaxed">
-          &#10003; 2 Days Free &#10003; All Study Guides &amp; Past Papers &#10003; 11 SA Languages<br />
-          Secure subscription managed via Paystack
+          &#10003; Unlimited lessons, past papers, quizzes &amp; explanations<br />
+          No card needed to start. Cancel anytime.
         </p>
       </div>
 
       <div className="max-w-md mx-auto px-4 text-xs text-gray-500 space-y-2">
-        <p>Cancel before 2 days in My Subscription for R0</p>
+        <p>One Price. Everyone Equal. R60/month after 7 days free.</p>
         <p className="font-semibold text-gray-600">NEXOVIAN (PTY) LTD &bull; Reg: 2026/845572/07 &bull; Level 1 B-BBEE</p>
       </div>
     </div>

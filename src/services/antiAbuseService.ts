@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  * 
- * NEXOVIAN - 2-DAY FREE TRIAL TIMELINE & PAYWALL ENGINE
+ * NEXOVIAN - 7-DAY FREE TRIAL TIMELINE & PAYWALL ENGINE
  * 
  * EXACT TIMELINE (SAST UTC+2):
  * - Trial Start: Sunday 02 Nov
@@ -46,9 +46,9 @@ if (typeof window !== 'undefined') {
 }
 
 // ==========================================
-// 2-DAY FREE TRIAL TIMELINE CONSTANTS (SAST UTC+2)
+// 7-DAY FREE TRIAL TIMELINE CONSTANTS (SAST UTC+2)
 // ==========================================
-export const PREMIUM_TRIAL_LABEL = '2-Day Free Trial';
+export const PREMIUM_TRIAL_LABEL = '7-Day Free Trial';
 export const TRIAL_START_SAST = '2026-11-02T00:00:00+02:00'; // Sunday 02 Nov
 export const TRIAL_MONDAY_SAST = '2026-11-03T00:00:00+02:00'; // Monday 03 Nov
 export const TRIAL_TUESDAY_SAST = '2026-11-04T00:00:00+02:00'; // Tuesday 04 Nov
@@ -163,14 +163,14 @@ export function buildStageInfo(stage: TrialTimelineStage): TrialTimelineInfo {
         stage,
         dayNumber: 1,
         dayLabel: 'Day 1',
-        bannerMessage: '🎉 Day 1/2 FREE - Welcome to NEXOVIAN! Full access unlocked',
+        bannerMessage: '🎉 Day 1/7 FREE - Welcome to NEXOVIAN! Full access unlocked',
         isHardPaywall: false,
-        hardPaywallTitle: 'Your 2-Day Free Trial Ends Soon',
+        hardPaywallTitle: 'Your 7-Day Free Trial Ends Soon',
         hardPaywallMessage,
         button1Text,
         button2Text,
         button2Url,
-        hoursRemaining: 48,
+        hoursRemaining: 168,
         trialEndsAtFormatted
       };
     case 'DAY_2_MONDAY':
@@ -178,24 +178,24 @@ export function buildStageInfo(stage: TrialTimelineStage): TrialTimelineInfo {
         stage,
         dayNumber: 2,
         dayLabel: 'Day 2',
-        bannerMessage: '🔥 Day 2/2 FREE - Keep going! R60/month after trial',
+        bannerMessage: '🔥 Free Trial active - Keep going! R60/month after trial',
         isHardPaywall: false,
-        hardPaywallTitle: 'Your 2-Day Free Trial Ends Soon',
+        hardPaywallTitle: 'Your 7-Day Free Trial Ends Soon',
         hardPaywallMessage,
         button1Text,
         button2Text,
         button2Url,
-        hoursRemaining: 24,
+        hoursRemaining: 144,
         trialEndsAtFormatted
       };
     case 'DAY_3_TUESDAY':
       return {
         stage,
-        dayNumber: 2,
+        dayNumber: 7,
         dayLabel: 'Final Day',
-        bannerMessage: '⏰ LAST DAY FREE - Upgrade today for R60/month to keep everything',
+        bannerMessage: 'Trial ends today',
         isHardPaywall: false,
-        hardPaywallTitle: 'Your 2-Day Free Trial Ends Tonight',
+        hardPaywallTitle: 'Your 7-Day Free Trial Ends Tonight',
         hardPaywallMessage,
         button1Text,
         button2Text,
@@ -206,11 +206,11 @@ export function buildStageInfo(stage: TrialTimelineStage): TrialTimelineInfo {
     case 'TUESDAY_9AM_PAYWALL':
       return {
         stage,
-        dayNumber: 2,
+        dayNumber: 7,
         dayLabel: 'Trial Ending',
-        bannerMessage: '⏰ LAST DAY FREE - Upgrade today for R60/month to keep everything',
+        bannerMessage: 'Trial ends today',
         isHardPaywall: true,
-        hardPaywallTitle: 'Your 2-Day Free Trial Ends Tonight',
+        hardPaywallTitle: 'Your 7-Day Free Trial Ends Tonight',
         hardPaywallMessage,
         button1Text,
         button2Text,
@@ -222,11 +222,11 @@ export function buildStageInfo(stage: TrialTimelineStage): TrialTimelineInfo {
     default:
       return {
         stage: 'TRIAL_EXPIRED',
-        dayNumber: 2,
+        dayNumber: 7,
         dayLabel: 'Expired',
-        bannerMessage: 'Your 2-Day Free Trial Ended - Pay R60 to continue',
+        bannerMessage: 'Your 7-Day Free Trial ended',
         isHardPaywall: true,
-        hardPaywallTitle: 'Your 2-Day Free Trial Ended',
+        hardPaywallTitle: 'Your 7-Day Free Trial ended',
         hardPaywallMessage,
         button1Text,
         button2Text,
@@ -351,7 +351,7 @@ export function checkFastTrialState(user: { id: string; email?: string; createdA
           hoursRemainingInTrial: 0,
           showYellowBox: true,
           actualTrialEndDate: parsed.trial_end_date || '',
-          smartMessage: 'Start your 2-Day Free Trial (then R60/month) via Paystack to unlock full access.',
+          smartMessage: 'Your 7-Day Free Trial ended. Continue unlimited in your language for R60/month.',
           timelineInfo: timeline
         };
       }
@@ -426,7 +426,7 @@ export async function checkDeepTrialState(
           showYellowBox: Boolean(data.showYellowBox),
           actualTrialEndDate: dateStr,
           smartMessage: data.smartMessage || (data.showYellowBox
-            ? `Hey! You already used your 2-Day Free Trial. NEXOVIAN is R60/month to support all 11 languages. Pay to continue learning! 🔥`
+            ? `Your 7-Day Free Trial ended. Continue unlimited in your language for R60/month.`
             : ''),
           timelineInfo: { ...timeline, isHardPaywall: true }
         };
@@ -479,7 +479,7 @@ export async function checkDeepTrialState(
           hoursRemainingInTrial: 0,
           showYellowBox: true,
           actualTrialEndDate: endDate,
-          smartMessage: `Hey! You already used your 2-Day Free Trial. NEXOVIAN is R60/month to support all 11 languages. Pay to continue learning! 🔥`,
+          smartMessage: `Your 7-Day Free Trial ended. Continue unlimited in your language for R60/month.`,
           timelineInfo: { ...timeline, isHardPaywall: true }
         };
       }

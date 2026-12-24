@@ -1,11 +1,11 @@
 /**
  * Vercel Serverless Function: /api/paystack/subscribe
  *
- * Starts a 2-Day Free Trial Paystack subscription flow:
+ * Starts a 7-Day Free Trial Paystack subscription flow:
  * - Requires authenticated Supabase Bearer session (returns 401 if unauthenticated).
  * - Requires PAYSTACK_SECRET_KEY and PAYSTACK_PLAN_CODE from environment variables (zero hardcoding).
  * - Requires both verified user email and user_id in Paystack metadata.
- * - Sets subscription start_date to NOW + 2 days so the first R60 charge is in 2 days, NOT today.
+ * - Sets subscription start_date to NOW + 7 days so the first R60 charge is in 7 days, NOT today.
  */
 
 import { createClient } from '@supabase/supabase-js';
@@ -67,7 +67,7 @@ export default async function handler(req: any, res: any) {
     if (!token) {
       return res.status(401).json({
         success: false,
-        error: 'Authentication required. Please log in before starting your 2-day free trial.'
+        error: 'Authentication required. Please log in before starting your 7-Day Free Trial.'
       });
     }
 
@@ -106,7 +106,7 @@ export default async function handler(req: any, res: any) {
     if (!finalEmail || !finalEmail.includes('@') || !finalUserId) {
       return res.status(401).json({
         success: false,
-        error: 'Verified account email and user ID are required before starting your 2-day free trial.'
+        error: 'Verified account email and user ID are required before starting your 7-Day Free Trial.'
       });
     }
 
@@ -121,14 +121,14 @@ export default async function handler(req: any, res: any) {
     }
 
     const { callbackUrl } = req.body || {};
-    const trialEnd = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    const trialEnd = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     const startDate = trialEnd.toISOString();
     const reference = `NEX_TRIAL_${finalUserId}_${Date.now()}`;
     const finalCallback = resolveSafeCallbackUrl(callbackUrl, req.headers?.origin, req.headers?.host);
 
     // Initialize Paystack checkout WITHOUT passing `plan` here so R60 is NOT charged today.
     // Once card authorization succeeds, /api/paystack/verify and /api/paystack/webhook create the
-    // subscription on PAYSTACK_PLAN_CODE with start_date = NOW + 2 days.
+    // subscription on PAYSTACK_PLAN_CODE with start_date = NOW + 7 days.
     const paystackRes = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
       headers: {
@@ -137,12 +137,12 @@ export default async function handler(req: any, res: any) {
       },
       body: JSON.stringify({
         email: finalEmail,
-        amount: 100, // R1.00 card/bank authorization check (first R60 subscription charge happens in 2 days)
+        amount: 100, // R1.00 card/bank authorization check (first R60 subscription charge happens in 7 days)
         currency: 'ZAR',
         reference,
         callback_url: finalCallback,
         metadata: {
-          type: 'two_day_trial',
+          type: 'seven_day_trial',
           user_id: finalUserId,
           email: finalEmail,
           plan_code: planCode,
@@ -152,7 +152,7 @@ export default async function handler(req: any, res: any) {
             {
               display_name: 'Subscription',
               variable_name: 'subscription',
-              value: '2-Day Free Trial, then R60/month'
+              value: '7-Day Free Trial, then R60/month'
             },
             {
               display_name: 'First R60 Billing Date',

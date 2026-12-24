@@ -59,7 +59,7 @@ export const CancelView: React.FC = () => {
             Checkout Not Completed
           </h1>
           <p className="mt-3 text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-md mx-auto">
-            Your Paystack trial setup was cancelled and you have been charged R0. You can start your 2-day free trial anytime below.
+            Your Paystack checkout was cancelled and you have been charged R0. You can subscribe anytime below or start your 7-Day Free Trial.
           </p>
         </div>
 
@@ -79,7 +79,7 @@ export const CancelView: React.FC = () => {
           >
             <CreditCard className="w-5 h-5" />
             <span>
-              {loading ? 'Connecting Paystack...' : 'Start 2-Day Free Trial - Then R60/month'}
+              {loading ? 'Connecting Paystack...' : 'Start 7-Day Free Trial'}
             </span>
           </button>
         </div>

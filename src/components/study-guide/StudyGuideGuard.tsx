@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * NEXOVIAN STUDY GUIDE ACCESS GUARD
- * Only logged-in users with an Active 2-Day Free Trial or Active Monthly Subscription
+ * Only logged-in users with an Active 7-Day Free Trial or Active Monthly Subscription
  * can open Study Guide chapters.
- * Non-subscribed users see "Start 2-Day Free Trial to unlock".
+ * Expired users see "Your 7-Day Free Trial ended" + "Subscribe R60/month".
  */
 
 import React, { useEffect, useState } from 'react';
@@ -15,7 +15,7 @@ import { useLearning } from '../../context/LearningContext';
 import {
   checkSupabasePaidAccess,
   isUserActive,
-  startTwoDayFreeTrialCheckout,
+  startSevenDayFreeTrialCheckout,
   syncSubscriptionStatus
 } from '../../services/paystackService';
 import { supabase } from '../../supabase';
@@ -49,14 +49,14 @@ export const StudyGuideGuard: React.FC<StudyGuideGuardProps> = ({ children }) =>
       setChecking(true);
 
       try {
-        const directCheck = await checkSupabasePaidAccess(user.email);
-        if (directCheck.isUnlocked) {
-          await syncSubscriptionStatus(directCheck.email || user.email, user.id);
+        const directCheck = await checkSupabasePaidAccess(user.email, user.id, user.createdAt);
+        if (directCheck.isUnlocked || directCheck.isTrialActive) {
+          await syncSubscriptionStatus(directCheck.email || user.email, user.id, directCheck.createdAt || user.createdAt);
           if (mounted) setHasAccess(true);
           return;
         }
 
-        const synced = await syncSubscriptionStatus(user.email, user.id);
+        const synced = await syncSubscriptionStatus(user.email, user.id, user.createdAt);
         if (mounted) {
           setHasAccess(Boolean(synced.has_access));
         }
@@ -99,6 +99,15 @@ export const StudyGuideGuard: React.FC<StudyGuideGuardProps> = ({ children }) =>
   }
 
   const handleStartTrial = async () => {
+    if (!isAuthenticated) {
+      if (typeof window !== 'undefined') {
+        window.location.href = '/signup?next=' + encodeURIComponent(window.location.pathname);
+      } else {
+        setCurrentTab('signup');
+      }
+      return;
+    }
+
     const {
       data: { user: authUser }
     } = await supabase.auth.getUser();
@@ -111,7 +120,7 @@ export const StudyGuideGuard: React.FC<StudyGuideGuardProps> = ({ children }) =>
 
     setErrorMsg(null);
     setStartingCheckout(true);
-    const result = await startTwoDayFreeTrialCheckout({
+    const result = await startSevenDayFreeTrialCheckout({
       user: { id: authUser.id, email: authUser.email },
       onRequireAuth: () => {
         if (typeof window !== 'undefined') {
@@ -134,13 +143,17 @@ export const StudyGuideGuard: React.FC<StudyGuideGuardProps> = ({ children }) =>
 
         <div className="space-y-2">
           <h1 className="font-display font-black text-2xl sm:text-3xl text-white">
-            Start 2-Day Free Trial to unlock
+            {isAuthenticated ? 'Your 7-Day Free Trial ended' : 'Start 7-Day Free Trial'}
           </h1>
           <p className="text-sm text-slate-200 leading-relaxed">
-            Unlock all Grade 12 CAPS, 36 TVET N1–N6, NCV Level 2–4, and 12 Degree Study Guide chapters, formulas, worked examples, and practice questions inside Nexovian.
+            {isAuthenticated
+              ? 'Continue unlimited in your language for R60/month. Your account, progress, and quiz scores are saved.'
+              : 'Unlock all Grade 12 CAPS, 36 TVET N1–N6, NCV Level 2–4, Trade Skills, and 12 Degree Study Guide chapters.'}
           </p>
           <p className="text-xs text-[#FFD400] font-semibold">
-            2 days free • Then R60/month • Cancel before 2 days for R0
+            {isAuthenticated
+              ? 'Continue unlimited in your language for R60/month'
+              : '7 days free, then R60/month. No card needed to start.'}
           </p>
         </div>
 
@@ -159,7 +172,11 @@ export const StudyGuideGuard: React.FC<StudyGuideGuardProps> = ({ children }) =>
         >
           <Sparkles className="w-5 h-5 text-black shrink-0" />
           <span>
-            {startingCheckout ? 'Connecting to Paystack...' : 'Start 2-Day Free Trial to unlock'}
+            {startingCheckout
+              ? 'Connecting to Paystack...'
+              : isAuthenticated
+              ? 'Subscribe R60/month'
+              : 'Start 7-Day Free Trial'}
           </span>
           <ArrowRight className="w-4 h-4 text-black shrink-0" />
         </button>

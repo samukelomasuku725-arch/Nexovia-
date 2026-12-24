@@ -341,7 +341,7 @@ export const AdminPaymentsView: React.FC = () => {
                 {filtered.length === 0 ? (
                   <tr>
                     <td colSpan={9} className="py-12 text-center text-white/50 text-xs font-mono">
-                      No subscriptions recorded yet. As learners start their 2-day free trials on Paystack, they will appear here automatically.
+                      No subscriptions recorded yet. As learners start their 7-day free trials, they will appear here automatically.
                     </td>
                   </tr>
                 ) : (

@@ -4,7 +4,7 @@
  *
  * NEXOVIAN PAYSTACK CHECKOUT SUCCESS PAGE (/success)
  * Verifies the Paystack reference against /api/paystack/verify, creates/activates
- * the 2-Day Free Trial subscription (first R60 charge in 2 days), and unlocks full access.
+ * the 7-Day Free Trial subscription (first R60 charge in 7 days), and unlocks full access.
  */
 
 import React, { useState, useEffect } from 'react';
@@ -37,9 +37,9 @@ interface VerifyState {
 }
 
 function formatDateZA(isoDate?: string | null): string {
-  if (!isoDate) return 'In 2 days';
+  if (!isoDate) return 'In 7 days';
   const d = new Date(isoDate);
-  if (Number.isNaN(d.getTime())) return 'In 2 days';
+  if (Number.isNaN(d.getTime())) return 'In 7 days';
   return d.toLocaleDateString('en-ZA', {
     weekday: 'short',
     day: 'numeric',
@@ -79,7 +79,7 @@ export const SuccessView: React.FC = () => {
 
   const [verifyState, setVerifyState] = useState<VerifyState>({
     status: 'verifying',
-    message: 'Verifying your Paystack 2-day free trial...',
+    message: 'Verifying your Paystack 7-Day Free Trial...',
     trialEndDate: null,
     nextPaymentDate: null,
     subscriptionCode: null,
@@ -149,8 +149,8 @@ export const SuccessView: React.FC = () => {
               trial_end_date: data?.trial_end_date || null,
               next_payment_date: data?.next_payment_date || data?.trial_end_date || null,
               subscription_code: data?.subscription_code || null,
-              days_remaining: recordStatus === 'trial' ? 2 : 30,
-              hours_remaining: recordStatus === 'trial' ? 48 : 720
+              days_remaining: recordStatus === 'trial' ? 7 : 30,
+              hours_remaining: recordStatus === 'trial' ? 168 : 720
             });
             await syncSubscriptionStatus(emailToCache, user?.id);
           }
@@ -160,7 +160,7 @@ export const SuccessView: React.FC = () => {
             message:
               recordStatus === 'active'
                 ? 'Active — Your monthly R60 Nexovian subscription is confirmed!'
-                : 'Active — Your 2-Day Free Trial is now confirmed! First R60 payment is scheduled on your trial end date.',
+                : 'Active — Your 7-Day Free Trial is now confirmed! First R60 payment is scheduled on your trial end date.',
             trialEndDate: data?.trial_end_date || null,
             nextPaymentDate: data?.next_payment_date || data?.trial_end_date || null,
             subscriptionCode: data?.subscription_code || null,
@@ -202,10 +202,10 @@ export const SuccessView: React.FC = () => {
           <div className="py-10 space-y-4">
             <Loader2 className="w-12 h-12 animate-spin text-[#fbbf24] mx-auto" />
             <h1 className="text-xl font-black text-white font-display">
-              Activating Your 2-Day Free Trial...
+              Activating Your 7-Day Free Trial...
             </h1>
             <p className="text-xs text-slate-400">
-              Confirming your Paystack card setup and setting your first payment date to 2 days from now.
+              Confirming your Paystack setup and setting your trial end date to 7 days from now.
             </p>
           </div>
         ) : verifyState.status === 'error' ? (
@@ -221,7 +221,7 @@ export const SuccessView: React.FC = () => {
                 onClick={handleStartTrial}
                 className="flex-1 py-3.5 px-5 rounded-xl bg-[#fbbf24] hover:bg-yellow-400 text-black font-black text-sm cursor-pointer"
               >
-                Start 2-Day Free Trial - Then R60/month
+                Subscribe R60/month
               </button>
               <button
                 type="button"
@@ -242,12 +242,12 @@ export const SuccessView: React.FC = () => {
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono mb-3">
                 {verifyState.subStatus === 'active'
                   ? 'Subscription Active • R60/month'
-                  : '2-Day Free Trial Activated'}
+                  : '7-Day Free Trial Activated'}
               </span>
               <h1 className="text-2xl sm:text-3xl font-black text-white font-display tracking-tight">
                 {verifyState.subStatus === 'active'
                   ? 'Welcome to Nexovian!'
-                  : '2-Day Free Trial Started!'}
+                  : '7-Day Free Trial Started!'}
               </h1>
               <p className="mt-2 text-sm text-slate-300">{verifyState.message}</p>
             </div>
@@ -264,7 +264,7 @@ export const SuccessView: React.FC = () => {
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-slate-400">Cancel before 2 days</span>
+                <span className="text-slate-400">Cancel anytime before 7 days</span>
                 <span className="font-bold text-emerald-400">R0 charged</span>
               </div>
             </div>

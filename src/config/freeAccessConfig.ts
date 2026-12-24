@@ -4,10 +4,10 @@
  *
  * Trial / Promotion Access Configuration
  * Legacy open free-week bypasses are permanently disabled; access requires
- * authenticated account + active Paystack 2-Day Free Trial or Monthly Subscription.
+ * authenticated account + active 7-Day Free Trial or Monthly Subscription.
  */
 
-export const FREE_ACCESS_LABEL = "2-Day Free Trial via Paystack";
+export const FREE_ACCESS_LABEL = "7-Day Free Trial";
 
 export function isFreeAccessActive(): boolean {
   return false;
@@ -27,6 +27,6 @@ export function getFreeAccessRemaining(): {
     hours: 0,
     minutes: 0,
     seconds: 0,
-    formatted: "2-Day Free Trial Required"
+    formatted: "7-Day Free Trial Required"
   };
 }

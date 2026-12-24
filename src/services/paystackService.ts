@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  *
- * NEXOVIAN PAYSTACK 2-DAY FREE TRIAL & SUBSCRIPTION SERVICE
+ * NEXOVIAN PAYSTACK 7-DAY FREE TRIAL & SUBSCRIPTION SERVICE
  *
  * Uses Paystack LIVE public key (pk_live_... via VITE_PAYSTACK_PUBLIC_KEY / NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY / /api/paystack/public-key)
  * with PaystackPop.setup inline checkout (amount: 6000 ZAR cents, currency: 'ZAR', ref: 'NEXOVIAN-' + timestamp),
@@ -26,6 +26,9 @@ export const PAYSTACK_SUCCESS_URL =
 export const SUBSCRIPTION_AMOUNT_CENTS = 6000; // R60 in cents
 export const SUBSCRIPTION_AMOUNT_ZAR = 60;
 export const TEST_R1_EMAIL = 'samukelomasuku17@gmail.com';
+export const TRIAL_DAYS = 7;
+export const TRIAL_MS = TRIAL_DAYS * 24 * 60 * 60 * 1000;
+const TRIAL_RECORD_PREFIX = 'nexovian_trial_record_v7_';
 
 export function isTestR1Account(email?: string | null): boolean {
   return String(email || '').trim().toLowerCase() === TEST_R1_EMAIL;
@@ -83,6 +86,119 @@ function getRemainingTime(isoDate?: string | null): { days: number; hours: numbe
   return { days, hours };
 }
 
+export function isLastDayOfTrial(isoDate?: string | null): boolean {
+  if (!isoDate) return false;
+  const endMs = new Date(isoDate).getTime();
+  if (!Number.isFinite(endMs)) return false;
+  const diffMs = endMs - Date.now();
+  if (diffMs <= 0) return false;
+  if (diffMs <= 24 * 60 * 60 * 1000) return true;
+  const now = new Date();
+  const end = new Date(endMs);
+  return (
+    now.getFullYear() === end.getFullYear() &&
+    now.getMonth() === end.getMonth() &&
+    now.getDate() === end.getDate()
+  );
+}
+
+export interface LocalTrialRecord {
+  trial_start: string;
+  trial_end: string;
+}
+
+export function getLocalTrialRecord(email?: string | null): LocalTrialRecord | null {
+  if (typeof window === 'undefined') return null;
+  const norm = normalizeEmail(email);
+  if (!norm) return null;
+  try {
+    const raw = localStorage.getItem(`${TRIAL_RECORD_PREFIX}${norm}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.trial_start && parsed?.trial_end) {
+      return { trial_start: String(parsed.trial_start), trial_end: String(parsed.trial_end) };
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return null;
+}
+
+export function saveLocalTrialRecord(email?: string | null, trialStartIso?: string, trialEndIso?: string): LocalTrialRecord | null {
+  const norm = normalizeEmail(email);
+  if (!norm) return null;
+  const startIso = trialStartIso || new Date().toISOString();
+  const startMs = new Date(startIso).getTime();
+  const computedEndIso = trialEndIso || new Date((Number.isFinite(startMs) ? startMs : Date.now()) + TRIAL_MS).toISOString();
+  const existing = getLocalTrialRecord(norm);
+  // Never shorten an existing trial window
+  let finalStart = startIso;
+  let finalEnd = computedEndIso;
+  if (existing) {
+    const existingStartMs = new Date(existing.trial_start).getTime();
+    const existingEndMs = new Date(existing.trial_end).getTime();
+    const candidateStartMs = new Date(startIso).getTime();
+    const candidateEndMs = new Date(computedEndIso).getTime();
+    if (Number.isFinite(existingStartMs) && (!Number.isFinite(candidateStartMs) || existingStartMs < candidateStartMs)) {
+      finalStart = existing.trial_start;
+    }
+    if (Number.isFinite(existingEndMs) && (!Number.isFinite(candidateEndMs) || existingEndMs > candidateEndMs)) {
+      finalEnd = existing.trial_end;
+    }
+  }
+  const record: LocalTrialRecord = { trial_start: finalStart, trial_end: finalEnd };
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(`${TRIAL_RECORD_PREFIX}${norm}`, JSON.stringify(record));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  return record;
+}
+
+/**
+ * Computes the effective 7-day trial window for an unpaid user.
+ * - New users get trial_start = today, trial_end = today + 7 days.
+ * - Existing trial users with less than 7 days from their signup date are extended to 7 days total.
+ * - Never shortens anyone who already has a later trial_end.
+ */
+export function computeEffectiveTrialWindow(
+  signupDateIso?: string | null,
+  existingTrialEndIso?: string | null
+): {
+  trialStartIso: string;
+  trialEndIso: string;
+  wasExtended: boolean;
+  isExpired: boolean;
+  daysRemaining: number;
+  hoursRemaining: number;
+} {
+  const nowMs = Date.now();
+  const parsedStartMs = signupDateIso ? new Date(signupDateIso).getTime() : NaN;
+  const startMs = Number.isFinite(parsedStartMs) ? parsedStartMs : nowMs;
+  const trialStartIso = new Date(startMs).toISOString();
+
+  const sevenDaysFromStartMs = startMs + TRIAL_MS;
+  const parsedExistingEndMs = existingTrialEndIso ? new Date(existingTrialEndIso).getTime() : NaN;
+  const hasExistingEnd = Number.isFinite(parsedExistingEndMs);
+  const effectiveEndMs = hasExistingEnd ? Math.max(parsedExistingEndMs, sevenDaysFromStartMs) : sevenDaysFromStartMs;
+  const wasExtended = !hasExistingEnd || parsedExistingEndMs < sevenDaysFromStartMs;
+
+  const trialEndIso = new Date(effectiveEndMs).toISOString();
+  const isExpired = effectiveEndMs <= nowMs;
+  const remaining = getRemainingTime(trialEndIso);
+
+  return {
+    trialStartIso,
+    trialEndIso,
+    wasExtended,
+    isExpired,
+    daysRemaining: isExpired ? 0 : remaining.days,
+    hoursRemaining: isExpired ? 0 : remaining.hours
+  };
+}
+
 export function getCachedPaystackStatus(email?: string | null): PaystackSubscriptionRecord | null {
   const norm = normalizeEmail(email);
   if (!norm) return null;
@@ -107,7 +223,7 @@ export function saveCachedPaystackStatus(email: string, state: PaystackSubscript
   const normEmail = normalizeEmail(email);
   if (!normEmail) return;
 
-  if (state.has_access && (state.status === 'trial' || state.status === 'active')) {
+  if (state.has_access && state.status === 'active') {
     verifiedAccessByEmail.set(normEmail, state);
     if (typeof window !== 'undefined') {
       try {
@@ -120,9 +236,24 @@ export function saveCachedPaystackStatus(email: string, state: PaystackSubscript
         // Ignore storage errors
       }
     }
+  } else if (state.has_access && state.status === 'trial') {
+    verifiedAccessByEmail.set(normEmail, state);
+    if (state.trial_end_date) {
+      saveLocalTrialRecord(normEmail, undefined, state.trial_end_date);
+    }
+    if (typeof window !== 'undefined') {
+      try {
+        if (state.trial_end_date) {
+          localStorage.setItem('nexovian_trial_end', state.trial_end_date);
+        }
+        localStorage.setItem('nexovian_paid_email', normEmail);
+      } catch {
+        // Ignore storage errors
+      }
+    }
   } else {
     verifiedAccessByEmail.set(normEmail, { ...state, has_access: false });
-    clearCachedPaystackFlags(undefined, normEmail);
+    clearCachedPaystackFlags(undefined, normEmail, false);
   }
 
   if (typeof window !== 'undefined') {
@@ -130,11 +261,13 @@ export function saveCachedPaystackStatus(email: string, state: PaystackSubscript
   }
 }
 
-export function clearCachedPaystackFlags(userId?: string, email?: string): void {
-  if (email) {
-    verifiedAccessByEmail.delete(normalizeEmail(email));
-  } else {
-    verifiedAccessByEmail.clear();
+export function clearCachedPaystackFlags(userId?: string, email?: string, clearMemory = true): void {
+  if (clearMemory) {
+    if (email) {
+      verifiedAccessByEmail.delete(normalizeEmail(email));
+    } else {
+      verifiedAccessByEmail.clear();
+    }
   }
 
   if (typeof window === 'undefined') return;
@@ -238,7 +371,7 @@ export async function savePaidProfileToSupabase({
   paystackRef: string;
   trialEndIso?: string;
 }): Promise<{ success: boolean; trialEnd: string; error?: string }> {
-  const trialEnd = trialEndIso || new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
+  const trialEnd = trialEndIso || new Date(Date.now() + TRIAL_MS).toISOString();
 
   let currentUserId = String(userId || '').trim();
   let currentEmail = normalizeEmail(email);
@@ -379,6 +512,7 @@ export async function savePaidProfileToSupabase({
   }
 
   if (currentEmail) {
+    const remaining = getRemainingTime(trialEnd);
     saveCachedPaystackStatus(currentEmail, {
       status: 'active',
       has_access: true,
@@ -387,8 +521,8 @@ export async function savePaidProfileToSupabase({
       trial_end_date: trialEnd,
       next_payment_date: trialEnd,
       subscription_code: paystackRef,
-      days_remaining: 2,
-      hours_remaining: 48
+      days_remaining: remaining.days || TRIAL_DAYS,
+      hours_remaining: remaining.hours || TRIAL_DAYS * 24
     });
   }
 
@@ -402,19 +536,23 @@ export async function savePaidProfileToSupabase({
  */
 export async function checkSupabasePaidAccess(
   fallbackEmail?: string | null,
-  fallbackUserId?: string | null
+  fallbackUserId?: string | null,
+  fallbackCreatedAt?: string | null
 ): Promise<{
   isUnlocked: boolean;
+  isTrialActive?: boolean;
   subscriptionStatus: string;
   plan: string;
   email: string | null;
   trialEnd: string | null;
   paystackRef: string | null;
+  createdAt?: string | null;
   hasProfileRow?: boolean;
   expired?: boolean;
 }> {
   let targetUserId = String(fallbackUserId || '').trim();
   let targetEmail = normalizeEmail(fallbackEmail);
+  let targetCreatedAt = fallbackCreatedAt || null;
 
   try {
     const { data: authData } = await supabase.auth.getUser();
@@ -423,6 +561,9 @@ export async function checkSupabasePaidAccess(
     }
     if (authData?.user?.email) {
       targetEmail = normalizeEmail(authData.user.email);
+    }
+    if (authData?.user?.created_at && !targetCreatedAt) {
+      targetCreatedAt = authData.user.created_at;
     }
   } catch {
     // Continue with fallback credentials if getUser() has no active Supabase token yet
@@ -454,7 +595,7 @@ export async function checkSupabasePaidAccess(
     if (targetUserId) {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, email, is_unlocked, subscription_status, trial_end, paystack_ref')
+        .select('id, email, is_unlocked, subscription_status, trial_end, paystack_ref, created_at')
         .eq('id', targetUserId)
         .maybeSingle();
       if (!error && data) {
@@ -462,11 +603,20 @@ export async function checkSupabasePaidAccess(
       } else if (error) {
         const { data: fallbackData, error: fallbackErr } = await supabase
           .from('profiles')
-          .select('id, email, is_unlocked, subscription_status')
+          .select('id, email, is_unlocked, subscription_status, trial_end, paystack_ref')
           .eq('id', targetUserId)
           .maybeSingle();
         if (!fallbackErr && fallbackData) {
           profileRow = fallbackData;
+        } else {
+          const { data: minData, error: minErr } = await supabase
+            .from('profiles')
+            .select('id, email, is_unlocked, subscription_status')
+            .eq('id', targetUserId)
+            .maybeSingle();
+          if (!minErr && minData) {
+            profileRow = minData;
+          }
         }
       }
     }
@@ -474,7 +624,7 @@ export async function checkSupabasePaidAccess(
     if (!profileRow && targetEmail) {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, email, is_unlocked, subscription_status, trial_end, paystack_ref')
+        .select('id, email, is_unlocked, subscription_status, trial_end, paystack_ref, created_at')
         .eq('email', targetEmail)
         .maybeSingle();
       if (!error && data) {
@@ -482,11 +632,20 @@ export async function checkSupabasePaidAccess(
       } else if (error) {
         const { data: fallbackData, error: fallbackErr } = await supabase
           .from('profiles')
-          .select('id, email, is_unlocked, subscription_status')
+          .select('id, email, is_unlocked, subscription_status, trial_end, paystack_ref')
           .eq('email', targetEmail)
           .maybeSingle();
         if (!fallbackErr && fallbackData) {
           profileRow = fallbackData;
+        } else {
+          const { data: minData, error: minErr } = await supabase
+            .from('profiles')
+            .select('id, email, is_unlocked, subscription_status')
+            .eq('email', targetEmail)
+            .maybeSingle();
+          if (!minErr && minData) {
+            profileRow = minData;
+          }
         }
       }
     }
@@ -495,9 +654,11 @@ export async function checkSupabasePaidAccess(
       const resolvedEmail = normalizeEmail(profileRow.email) || targetEmail || null;
       const isUnlocked = profileRow.is_unlocked === true;
       const subStatus = String(profileRow.subscription_status || (isUnlocked ? 'active' : 'locked')).toLowerCase();
-      const validFutureTrial = !profileRow.trial_end || isFutureDate(profileRow.trial_end) || subStatus === 'active';
+      const createdAtIso = profileRow.created_at || targetCreatedAt || null;
+      const validPaidAccess = isUnlocked && (subStatus === 'active' || !profileRow.trial_end || isFutureDate(profileRow.trial_end));
 
-      if (isUnlocked && validFutureTrial) {
+      // Never alter or reset paid active subscribers
+      if (validPaidAccess) {
         return {
           isUnlocked: true,
           subscriptionStatus: subStatus,
@@ -505,19 +666,86 @@ export async function checkSupabasePaidAccess(
           email: resolvedEmail,
           trialEnd: profileRow.trial_end || null,
           paystackRef: profileRow.paystack_ref || null,
+          createdAt: createdAtIso,
           hasProfileRow: true
+        };
+      }
+
+      // Cancelled users stay locked without deleting data
+      if (subStatus === 'cancelled') {
+        return {
+          isUnlocked: false,
+          isTrialActive: false,
+          subscriptionStatus: 'cancelled',
+          plan: 'free',
+          email: resolvedEmail,
+          trialEnd: profileRow.trial_end || null,
+          paystackRef: profileRow.paystack_ref || null,
+          createdAt: createdAtIso,
+          hasProfileRow: true,
+          expired: true
+        };
+      }
+
+      // Unpaid / trial users: grant 7-day free trial from signup & extend existing trial users to at least 7 days
+      const localTrial = resolvedEmail ? getLocalTrialRecord(resolvedEmail) : null;
+      const effectiveSignupIso = createdAtIso || localTrial?.trial_start || null;
+      const candidateEndIso =
+        profileRow.trial_end && localTrial?.trial_end
+          ? new Date(profileRow.trial_end).getTime() >= new Date(localTrial.trial_end).getTime()
+            ? profileRow.trial_end
+            : localTrial.trial_end
+          : profileRow.trial_end || localTrial?.trial_end || null;
+
+      if (effectiveSignupIso || candidateEndIso) {
+        const trialWindow = computeEffectiveTrialWindow(effectiveSignupIso, candidateEndIso);
+        if (resolvedEmail) {
+          saveLocalTrialRecord(resolvedEmail, trialWindow.trialStartIso, trialWindow.trialEndIso);
+        }
+
+        // Best-effort extend trial_end in Supabase profiles (never touches paid rows or shortens anyone)
+        if (trialWindow.wasExtended && !isUnlocked && (profileRow.id || resolvedEmail)) {
+          try {
+            const matchCol = profileRow.id ? 'id' : 'email';
+            const matchVal = profileRow.id || resolvedEmail;
+            await supabase
+              .from('profiles')
+              .update({
+                trial_end: trialWindow.trialEndIso,
+                subscription_status: trialWindow.isExpired ? 'expired' : 'trial'
+              })
+              .eq(matchCol, matchVal)
+              .eq('is_unlocked', false);
+          } catch {
+            // Non-blocking if RLS or column differs
+          }
+        }
+
+        return {
+          isUnlocked: false,
+          isTrialActive: !trialWindow.isExpired,
+          subscriptionStatus: trialWindow.isExpired ? 'expired' : 'trial',
+          plan: trialWindow.isExpired ? 'free' : 'trial',
+          email: resolvedEmail,
+          trialEnd: trialWindow.trialEndIso,
+          paystackRef: profileRow.paystack_ref || null,
+          createdAt: trialWindow.trialStartIso,
+          hasProfileRow: true,
+          expired: trialWindow.isExpired
         };
       }
 
       return {
         isUnlocked: false,
+        isTrialActive: false,
         subscriptionStatus: subStatus || 'locked',
         plan: 'free',
         email: resolvedEmail,
         trialEnd: profileRow.trial_end || null,
         paystackRef: profileRow.paystack_ref || null,
+        createdAt: createdAtIso,
         hasProfileRow: true,
-        expired: Boolean(isUnlocked && !validFutureTrial)
+        expired: Boolean(isUnlocked && !validPaidAccess)
       };
     }
   } catch (err) {
@@ -539,7 +767,7 @@ export async function checkSupabasePaidAccess(
         const defaultEnd =
           plan === 'active' || plan === 'monthly'
             ? new Date(paidAtMs + 30 * 24 * 60 * 60 * 1000).toISOString()
-            : new Date(paidAtMs + 2 * 24 * 60 * 60 * 1000).toISOString();
+            : new Date(paidAtMs + TRIAL_MS).toISOString();
 
         return {
           isUnlocked: isFutureDate(defaultEnd),
@@ -548,6 +776,7 @@ export async function checkSupabasePaidAccess(
           email: targetEmail,
           trialEnd: defaultEnd,
           paystackRef: userRow.paystack_reference || null,
+          createdAt: targetCreatedAt,
           hasProfileRow: false
         };
       }
@@ -563,15 +792,17 @@ export async function checkSupabasePaidAccess(
     email: targetEmail || null,
     trialEnd: null,
     paystackRef: null,
+    createdAt: targetCreatedAt,
     hasProfileRow: false
   };
 }
 
 export async function syncSubscriptionStatus(
   email?: string | null,
-  userId?: string | null
+  userId?: string | null,
+  createdAt?: string | null
 ): Promise<PaystackSubscriptionRecord> {
-  const supabaseCheck = await checkSupabasePaidAccess(email, userId);
+  const supabaseCheck = await checkSupabasePaidAccess(email, userId, createdAt);
   const targetEmail = supabaseCheck.email || normalizeEmail(email);
 
   if (!targetEmail) {
@@ -588,6 +819,7 @@ export async function syncSubscriptionStatus(
     };
   }
 
+  // 1. Confirmed paid subscriber -> untouched full access
   if (supabaseCheck.isUnlocked) {
     const isMonthly =
       supabaseCheck.plan === 'active' ||
@@ -602,20 +834,38 @@ export async function syncSubscriptionStatus(
       trial_end_date: supabaseCheck.trialEnd,
       next_payment_date: supabaseCheck.trialEnd,
       subscription_code: supabaseCheck.paystackRef,
-      days_remaining: remaining.days || (isMonthly ? 30 : 2),
-      hours_remaining: remaining.hours || (isMonthly ? 720 : 48)
+      days_remaining: remaining.days || (isMonthly ? 30 : TRIAL_DAYS),
+      hours_remaining: remaining.hours || (isMonthly ? 720 : TRIAL_DAYS * 24)
     };
     saveCachedPaystackStatus(targetEmail, record);
     return record;
   }
 
-  // If `profiles` explicitly says `is_unlocked = false` or `trial_end` expired, lock immediately
+  // 2. Active 7-day free trial from Supabase profile signup / extended trial_end
+  if (supabaseCheck.isTrialActive && supabaseCheck.trialEnd) {
+    const remaining = getRemainingTime(supabaseCheck.trialEnd);
+    const trialRecord: PaystackSubscriptionRecord = {
+      status: 'trial',
+      has_access: true,
+      is_unlocked: false,
+      subscription_status: 'trial',
+      trial_end_date: supabaseCheck.trialEnd,
+      next_payment_date: null,
+      subscription_code: supabaseCheck.paystackRef,
+      days_remaining: remaining.days,
+      hours_remaining: remaining.hours
+    };
+    saveCachedPaystackStatus(targetEmail, trialRecord);
+    return trialRecord;
+  }
+
+  // 3. Profile row exists and trial expired or cancelled -> lock premium content (keep account & progress saved)
   if (supabaseCheck.hasProfileRow) {
     const lockedProfileRecord: PaystackSubscriptionRecord = {
-      status: supabaseCheck.expired ? 'expired' : 'none',
+      status: supabaseCheck.subscriptionStatus === 'cancelled' ? 'cancelled' : 'expired',
       has_access: false,
       is_unlocked: false,
-      subscription_status: supabaseCheck.subscriptionStatus || 'locked',
+      subscription_status: supabaseCheck.subscriptionStatus || 'expired',
       trial_end_date: supabaseCheck.trialEnd,
       next_payment_date: null,
       subscription_code: supabaseCheck.paystackRef,
@@ -626,6 +876,7 @@ export async function syncSubscriptionStatus(
     return lockedProfileRecord;
   }
 
+  // 4. Server status fallback check (also handles paid accounts verified via Paystack webhook)
   try {
     const params = new URLSearchParams({ email: targetEmail });
     if (userId) params.set('userId', userId);
@@ -634,61 +885,96 @@ export async function syncSubscriptionStatus(
       const data = await res.json();
       const endDate = data.trial_end_date || data.next_payment_date || null;
       const serverUnlocked = Boolean(data.is_unlocked || data.has_access) && (!endDate || isFutureDate(endDate));
-      const serverStatus: PaystackSubscriptionRecord['status'] =
-        data.status && data.status !== 'none'
-          ? serverUnlocked
+      if (serverUnlocked) {
+        const serverStatus: PaystackSubscriptionRecord['status'] =
+          data.status && data.status !== 'none'
             ? data.status
-            : 'expired'
-          : serverUnlocked
-            ? data.plan === 'active' || data.subscription_status === 'active'
+            : data.plan === 'active' || data.subscription_status === 'active'
               ? 'active'
-              : 'trial'
-            : 'none';
-
-      const remaining = getRemainingTime(endDate);
-      const record: PaystackSubscriptionRecord = {
-        status: serverStatus,
-        has_access: serverUnlocked,
-        is_unlocked: serverUnlocked,
-        subscription_status: data.subscription_status || (serverUnlocked ? 'active' : 'locked'),
-        trial_end_date: data.trial_end_date || null,
-        next_payment_date: data.next_payment_date || null,
-        subscription_code: data.subscription_code || null,
-        days_remaining: Number(data.days_remaining || remaining.days || 0),
-        hours_remaining: Number(data.hours_remaining || remaining.hours || 0),
-        is_admin: Boolean(data.is_admin),
-        cancelled_at: data.record?.cancelled_at || null
-      };
-      saveCachedPaystackStatus(targetEmail, record);
-      return record;
+              : 'trial';
+        const remaining = getRemainingTime(endDate);
+        const record: PaystackSubscriptionRecord = {
+          status: serverStatus,
+          has_access: true,
+          is_unlocked: true,
+          subscription_status: data.subscription_status || 'active',
+          trial_end_date: data.trial_end_date || null,
+          next_payment_date: data.next_payment_date || null,
+          subscription_code: data.subscription_code || null,
+          days_remaining: Number(data.days_remaining || remaining.days || 0),
+          hours_remaining: Number(data.hours_remaining || remaining.hours || 0),
+          is_admin: Boolean(data.is_admin),
+          cancelled_at: data.record?.cancelled_at || null
+        };
+        saveCachedPaystackStatus(targetEmail, record);
+        return record;
+      }
+      if (data.status === 'cancelled') {
+        const cancelledRecord: PaystackSubscriptionRecord = {
+          status: 'cancelled',
+          has_access: false,
+          is_unlocked: false,
+          subscription_status: 'cancelled',
+          trial_end_date: endDate,
+          next_payment_date: null,
+          subscription_code: data.subscription_code || null,
+          days_remaining: 0,
+          hours_remaining: 0,
+          cancelled_at: data.record?.cancelled_at || null
+        };
+        saveCachedPaystackStatus(targetEmail, cancelledRecord);
+        return cancelledRecord;
+      }
     }
   } catch (err) {
     console.warn('[Paystack Status Sync Warning]:', err);
   }
 
-  const lockedRecord: PaystackSubscriptionRecord = {
-    status: 'none',
+  // 5. Fallback no-card 7-day trial computed from user signup date or saved local trial record
+  const localTrial = getLocalTrialRecord(targetEmail);
+  const signupStart = createdAt || supabaseCheck.createdAt || localTrial?.trial_start || new Date().toISOString();
+  const trialWindow = computeEffectiveTrialWindow(signupStart, localTrial?.trial_end || null);
+  saveLocalTrialRecord(targetEmail, trialWindow.trialStartIso, trialWindow.trialEndIso);
+
+  if (!trialWindow.isExpired) {
+    const activeTrialRecord: PaystackSubscriptionRecord = {
+      status: 'trial',
+      has_access: true,
+      is_unlocked: false,
+      subscription_status: 'trial',
+      trial_end_date: trialWindow.trialEndIso,
+      next_payment_date: null,
+      subscription_code: null,
+      days_remaining: trialWindow.daysRemaining,
+      hours_remaining: trialWindow.hoursRemaining
+    };
+    saveCachedPaystackStatus(targetEmail, activeTrialRecord);
+    return activeTrialRecord;
+  }
+
+  const expiredRecord: PaystackSubscriptionRecord = {
+    status: 'expired',
     has_access: false,
     is_unlocked: false,
-    subscription_status: 'locked',
-    trial_end_date: null,
+    subscription_status: 'expired',
+    trial_end_date: trialWindow.trialEndIso,
     next_payment_date: null,
     subscription_code: null,
     days_remaining: 0,
     hours_remaining: 0
   };
-  saveCachedPaystackStatus(targetEmail, lockedRecord);
-  return lockedRecord;
+  saveCachedPaystackStatus(targetEmail, expiredRecord);
+  return expiredRecord;
 }
 
 /**
- * Starts the 2-Day Free Trial / R60 Paystack flow.
+ * Starts the 7-Day Free Trial / R60 Paystack flow.
  * - Checks supabase.auth.getUser() first: if unauthenticated, redirects to /login?next=<pathname> and returns early.
  * - Opens PaystackPop.setup with LIVE public key (amount: 6000 cents = R60, currency: 'ZAR', ref: 'NEXOVIAN-' + timestamp).
  * - On Paystack payment success callback: upserts Supabase `public.profiles` (`id`, `email`, `is_unlocked: true`, `subscription_status: 'active'`, `trial_end`, `paystack_ref`),
  *   saves `nexovian_paid = 'true'` to localStorage, and reloads the page to display unlocked content.
  */
-export async function startTwoDayFreeTrialCheckout({
+export async function startSevenDayFreeTrialCheckout({
   user
 }: {
   user?: { id?: string; email?: string; name?: string } | null;
@@ -737,14 +1023,14 @@ export async function startTwoDayFreeTrialCheckout({
               {
                 display_name: 'Subscription',
                 variable_name: 'subscription',
-                value: 'Nexovian 2-Day Free Trial / R60'
+                value: 'Nexovian 7-Day Free Trial / R60'
               }
             ]
           },
           callback: function (response: { reference?: string }) {
             void (async () => {
               const paystackRef = response?.reference || reference;
-              const trialEndIso = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
+              const trialEndIso = new Date(Date.now() + TRIAL_MS).toISOString();
 
               const saveResult = await savePaidProfileToSupabase({
                 userId,
@@ -830,7 +1116,7 @@ export async function startTwoDayFreeTrialCheckout({
     if (!res.ok || !data?.authorization_url) {
       return {
         success: false,
-        error: data?.error || 'Could not start Paystack 2-day free trial checkout. Please try again.'
+        error: data?.error || 'Could not start Paystack 7-day free trial checkout. Please try again.'
       };
     }
 
@@ -847,6 +1133,8 @@ export async function startTwoDayFreeTrialCheckout({
   }
 }
 
+export const startTwoDayFreeTrialCheckout = startSevenDayFreeTrialCheckout;
+
 export async function startPaystackCheckout({
   user,
   onRequireAuth
@@ -855,7 +1143,7 @@ export async function startPaystackCheckout({
   returnUrl?: string;
   onRequireAuth?: () => void;
 } = {}): Promise<{ success: boolean; redirectedToAuth?: boolean; error?: string }> {
-  return startTwoDayFreeTrialCheckout({ user, onRequireAuth });
+  return startSevenDayFreeTrialCheckout({ user, onRequireAuth });
 }
 
 /**
@@ -911,7 +1199,7 @@ export async function startTestOneRandCheckout({
           callback: function (response: { reference?: string }) {
             void (async () => {
               const paystackRef = response?.reference || reference;
-              const trialEndIso = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
+              const trialEndIso = new Date(Date.now() + TRIAL_MS).toISOString();
 
               const saveResult = await savePaidProfileToSupabase({
                 userId,
@@ -1045,8 +1333,8 @@ export async function markUserSubscribed(
       trial_end_date: trialEndDate || null,
       next_payment_date: nextPaymentDate || trialEndDate || null,
       subscription_code: subscriptionCode || null,
-      days_remaining: status === 'trial' ? 2 : 30,
-      hours_remaining: status === 'trial' ? 48 : 720
+      days_remaining: status === 'trial' ? TRIAL_DAYS : 30,
+      hours_remaining: status === 'trial' ? TRIAL_DAYS * 24 : 720
     });
     if (status === 'active') {
       await recordPaymentSuccess(email, reference, userId);
@@ -1102,27 +1390,37 @@ export function checkUserSubscription(
 export function isUserActive(user?: any): boolean {
   if (typeof window === 'undefined') return false;
 
-  if (user?.is_unlocked === false) {
-    return false;
-  }
-
   if (user?.email) {
     const verified = getCachedPaystackStatus(user.email);
     if (verified) {
-      if (verified.is_unlocked === false) return false;
-      if (!verified.has_access) return false;
-      if (verified.status === 'trial') {
-        return !verified.trial_end_date || Date.now() < new Date(verified.trial_end_date).getTime();
-      }
-      if (verified.status === 'active') {
+      if (verified.status === 'active' && verified.has_access) {
         return !verified.next_payment_date || Date.now() < new Date(verified.next_payment_date).getTime();
       }
-      return false;
+      if (verified.status === 'trial' && verified.has_access) {
+        return !verified.trial_end_date || Date.now() < new Date(verified.trial_end_date).getTime();
+      }
+      if (verified.status === 'expired' || verified.status === 'cancelled') {
+        return false;
+      }
     }
   }
 
   if (user?.is_unlocked === true) {
     return true;
+  }
+
+  if (user?.email) {
+    const localTrial = getLocalTrialRecord(user.email);
+    if (localTrial?.trial_end) {
+      return Date.now() < new Date(localTrial.trial_end).getTime();
+    }
+  }
+
+  if (user?.createdAt && user?.subscription_status !== 'cancelled') {
+    const trialWindow = computeEffectiveTrialWindow(user.createdAt, user?.trial_end || null);
+    if (!trialWindow.isExpired) {
+      return true;
+    }
   }
 
   try {

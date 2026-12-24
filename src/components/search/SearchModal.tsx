@@ -21,6 +21,23 @@ export const SearchModal: React.FC = () => {
 
   const cleanQuery = query.toLowerCase().trim();
 
+  const getTradeEmoji = (trackId: string) =>
+    trackId === 'mechanical-fitting'
+      ? '🔧'
+      : trackId === 'welding'
+      ? '🔥'
+      : trackId === 'boilermaker'
+      ? '🏗️'
+      : '🚗';
+
+  const matchesPartialQuery = (fields: Array<string | undefined>, rawQuery: string) => {
+    if (!rawQuery) return false;
+    const haystack = fields.filter(Boolean).join(' ').toLowerCase();
+    if (haystack.includes(rawQuery)) return true;
+    const tokens = rawQuery.split(/\s+/).filter(Boolean);
+    return tokens.length > 0 && tokens.every((tok) => haystack.includes(tok));
+  };
+
   // Search Study Guide & TVET N1-N6 chapters
   const matchedChapters = cleanQuery
     ? ALL_STUDY_GUIDE_CHAPTERS.filter(
@@ -35,27 +52,33 @@ export const SearchModal: React.FC = () => {
       ).slice(0, 12)
     : [];
 
-  // Search tracks
+  // Search tracks (including Trade tracks: Mechanical Fitting, Welding, Boilermaker, Motor / Diesel Mechanic)
   const matchedTracks = cleanQuery
-    ? tracks.filter(
-        (t) =>
-          t.title.toLowerCase().includes(cleanQuery) ||
-          t.description.toLowerCase().includes(cleanQuery) ||
-          t.skills.some((s) => s.toLowerCase().includes(cleanQuery))
+    ? tracks.filter((t) =>
+        matchesPartialQuery([t.title, t.tagline, t.category, t.description, ...t.skills], cleanQuery)
       )
     : [];
 
-  // Search lessons
+  // Search lessons (including all 32 Trade lessons)
   const allLessons = tracks.flatMap((t) =>
-    t.modules.flatMap((m) => m.lessons.map((l) => ({ ...l, trackTitle: t.title, trackId: t.id })))
+    t.modules.flatMap((m) =>
+      m.lessons.map((l) => ({ ...l, trackTitle: t.title, trackId: t.id, trackCategory: t.category }))
+    )
   );
 
   const matchedLessons = cleanQuery
-    ? allLessons.filter(
-        (l) =>
-          l.title.toLowerCase().includes(cleanQuery) ||
-          l.subtitle.toLowerCase().includes(cleanQuery) ||
-          l.content.overview.toLowerCase().includes(cleanQuery)
+    ? allLessons.filter((l) =>
+        matchesPartialQuery(
+          [
+            l.title,
+            l.subtitle,
+            l.trackTitle,
+            l.content.overview,
+            ...(l.toolsNeeded || []),
+            ...(l.tradeTerms?.map((term) => term.term) || [])
+          ],
+          cleanQuery
+        )
       )
     : [];
 
@@ -86,7 +109,12 @@ export const SearchModal: React.FC = () => {
         className="w-full max-w-2xl bg-[#0A1F44] rounded-2xl shadow-2xl border border-[#FFD400]/45 overflow-hidden flex flex-col max-h-[82vh] text-white"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Search Input Bar */}
+        {/* Search Header & Input Bar */}
+        <div className="px-4 pt-3.5 pb-2 bg-[#061128] border-b border-[#1E3A6E]/60 flex items-center justify-between gap-2">
+          <h3 className="font-display font-bold text-xs sm:text-sm text-[#FFD400]">
+            Search School, TVET, Trade &amp; Past Papers
+          </h3>
+        </div>
         <div className="p-4 border-b border-[#1E3A6E] flex items-center gap-3 bg-[#061128]">
           <Search className="w-5 h-5 text-[#FFD400] shrink-0" />
           <input
@@ -94,7 +122,7 @@ export const SearchModal: React.FC = () => {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search Study Guides, TVET N1–N6, formulas, lessons..."
+            placeholder="Search School, TVET, Trade (Fitting, Welding, Boilermaker, Diesel), Past Papers..."
             className="flex-1 min-w-0 bg-transparent text-sm sm:text-base text-white placeholder-slate-400 focus:outline-none"
           />
           {query ? (
@@ -122,9 +150,9 @@ export const SearchModal: React.FC = () => {
         <div className="p-4 overflow-y-auto space-y-6">
           {!cleanQuery ? (
             <div className="py-6 text-center text-xs text-slate-300">
-              <p className="mb-3 font-semibold text-[#FFD400]">Popular Searches (Grade 12, TVET N1–N6 &amp; Degree):</p>
+              <p className="mb-3 font-semibold text-[#FFD400]">Popular Searches (School, TVET, Trade &amp; Past Papers):</p>
               <div className="flex flex-wrap items-center justify-center gap-2">
-                {['Financial Accounting', 'LLB Law', 'Psychology', 'TVET N4', 'Electrotechnics', 'Momentum'].map(
+                {['Mechanical Fitting', 'Welding', 'Boilermaker', 'Diesel', 'TVET N4', 'Financial Accounting', 'Electrotechnics', 'Momentum'].map(
                   (term) => (
                     <button
                       key={term}
@@ -190,28 +218,44 @@ export const SearchModal: React.FC = () => {
                     <span>Learning Tracks ({matchedTracks.length})</span>
                   </h4>
                   <div className="space-y-1.5">
-                    {matchedTracks.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => {
-                          setActiveTrackId(t.id);
-                          setCurrentTab('tracks');
-                          setIsSearchOpen(false);
-                        }}
-                        className="w-full text-left p-2.5 rounded-xl bg-[#061128] hover:bg-[#112A5C] border border-[#1E3A6E] flex items-center justify-between group transition-colors cursor-pointer"
-                      >
-                        <div className="min-w-0">
-                          <div className="text-xs sm:text-sm font-bold text-white group-hover:text-[#FFD400] truncate">
-                            {t.title}
+                    {matchedTracks.map((t) => {
+                      const lessonCount = t.modules.reduce((sum, m) => sum + m.lessons.length, 0);
+                      const isTrade = t.category === 'trade';
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => {
+                            setActiveTrackId(t.id);
+                            if (t.id === 'mechanical-fitting') {
+                              setCurrentTab('tradeMechanicalFitting');
+                            } else if (t.id === 'welding') {
+                              setCurrentTab('tradeWelding');
+                            } else if (t.id === 'boilermaker') {
+                              setCurrentTab('tradeBoilermaker');
+                            } else if (t.id === 'motor-diesel-mechanic') {
+                              setCurrentTab('tradeMotorDiesel');
+                            } else {
+                              setCurrentTab('tracks');
+                            }
+                            setIsSearchOpen(false);
+                          }}
+                          className="w-full text-left p-2.5 rounded-xl bg-[#061128] hover:bg-[#112A5C] border border-[#1E3A6E] hover:border-[#FFD400] flex items-center justify-between group transition-colors cursor-pointer"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs sm:text-sm font-bold text-white group-hover:text-[#FFD400] truncate">
+                              {isTrade
+                                ? `${getTradeEmoji(t.id)} ${t.title} - Trade / Career - ${lessonCount} Lessons`
+                                : t.title}
+                            </div>
+                            <span className="text-[11px] text-slate-300 line-clamp-1">
+                              {t.tagline}
+                            </span>
                           </div>
-                          <span className="text-[11px] text-slate-300 line-clamp-1">
-                            {t.tagline}
-                          </span>
-                        </div>
-                        <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-[#FFD400] shrink-0 ml-2" />
-                      </button>
-                    ))}
+                          <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-[#FFD400] shrink-0 ml-2" />
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -286,8 +330,24 @@ export const SearchModal: React.FC = () => {
               )}
             </>
           ) : (
-            <div className="py-8 text-center text-xs text-slate-300">
-              No results found for &ldquo;{query}&rdquo;. Try searching a TVET subject (e.g. N4, Electrotechnics) or Grade 12 topic.
+            <div className="py-8 text-center text-xs text-slate-300 space-y-3">
+              <p>
+                No results found for &ldquo;{query}&rdquo;. Try searching a Trade track (Mechanical Fitting, Welding, Boilermaker, Diesel) or a TVET / School subject (e.g. N4, Momentum).
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {tracks
+                  .filter((t) => t.category === 'trade')
+                  .map((tr) => (
+                    <button
+                      key={tr.id}
+                      type="button"
+                      onClick={() => setQuery(tr.title)}
+                      className="px-3 py-1.5 rounded-xl bg-[#0D1E42] border border-[#FFD400]/50 text-[#FFD400] font-bold text-xs cursor-pointer hover:bg-[#112A5C]"
+                    >
+                      {getTradeEmoji(tr.id)} {tr.title}
+                    </button>
+                  ))}
+              </div>
             </div>
           )}
         </div>

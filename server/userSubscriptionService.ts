@@ -2,12 +2,12 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  * 
- * NEXOVIAN PAYSTACK 2-DAY FREE TRIAL & SUBSCRIPTION SERVICE
+ * NEXOVIAN PAYSTACK 7-DAY FREE TRIAL & SUBSCRIPTION SERVICE
  * 
  * Database User Subscription Fields:
  * - subscription_status: 'none' | 'trial' | 'active' | 'cancelled' | 'expired'
  * - trial_start_date: ISO datetime nullable
- * - trial_end_date: ISO datetime nullable (NOW + 2 days when trial starts)
+ * - trial_end_date: ISO datetime nullable (NOW + 7 days when trial starts)
  * - subscription_end_date: ISO datetime nullable
  * - next_payment_date: ISO datetime nullable (equals trial_end_date during trial, or +30d when active)
  * - paystack_reference: nullable string
@@ -109,7 +109,7 @@ export function writeAllUserSubscriptions(records: UserSubscriptionRecord[]): vo
 
 /**
  * Finds or initializes a user's subscription record with default status 'none'
- * (User must initiate the 2-day free trial via Paystack checkout to unlock access).
+ * (User gets a 7-Day Free Trial with no card required to start).
  */
 export async function getOrCreateUserSubscription({
   email,
@@ -305,7 +305,7 @@ export async function checkSubscriptionAccess({
         const endIso =
           planName === 'active' || planName === 'monthly'
             ? new Date(paidAtMs + 30 * 24 * 60 * 60 * 1000).toISOString()
-            : new Date(paidAtMs + 2 * 24 * 60 * 60 * 1000).toISOString();
+            : new Date(paidAtMs + 7 * 24 * 60 * 60 * 1000).toISOString();
 
         return {
           allow: true,
@@ -458,7 +458,7 @@ export async function checkSubscriptionAccess({
 }
 
 /**
- * Activates a 2-Day Free Trial after Paystack card authorization and subscription creation (start_date = NOW + 2 days).
+ * Activates a 7-Day Free Trial (start_date = NOW + 7 days).
  */
 export async function activatePaystackTrial({
   email,
@@ -482,8 +482,8 @@ export async function activatePaystackTrial({
   const normEmail = (email || '').trim().toLowerCase();
   const records = readAllUserSubscriptions();
   const now = new Date();
-  const twoDaysLater = startDateIso ? new Date(startDateIso) : new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000);
-  const trialEndIso = twoDaysLater.toISOString();
+  const sevenDaysLater = startDateIso ? new Date(startDateIso) : new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const trialEndIso = sevenDaysLater.toISOString();
 
   let existing = records.find(
     (r) => r.email.toLowerCase() === normEmail || (userId && r.user_id === userId)
@@ -581,7 +581,7 @@ export async function verifyAndActivatePaystackPayment({
 }
 
 /**
- * Marks a user subscription as 'cancelled' (e.g., cancelled before 2 days -> R0 charged, or subscription.disable webhook).
+ * Marks a user subscription as 'cancelled' (e.g., cancelled before 7 days -> R0 charged, or subscription.disable webhook).
  */
 export async function markSubscriptionCancelled(email: string): Promise<UserSubscriptionRecord | null> {
   const normEmail = (email || '').trim().toLowerCase();

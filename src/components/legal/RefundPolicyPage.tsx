@@ -46,7 +46,7 @@ export const RefundPolicyPage: React.FC = () => {
             <strong className="text-gray-900">Cancellation:</strong> Cancel anytime. Access continues until end of month you paid for. No cancellation fee.
           </p>
           <p>
-            <strong className="text-gray-900">Refunds:</strong> Because you get a 2-day free trial, subscriptions are generally non-refundable. If charged in error or you did not use service at all and contact us within 7 days, email{' '}
+            <strong className="text-gray-900">Refunds:</strong> Because you get a 7-Day Free Trial, subscriptions are generally non-refundable. If charged in error or you did not use service at all and contact us within 7 days, email{' '}
             <a
               href="mailto:samukelomasuku725@gmail.com"
               className="text-[#0077b6] hover:underline font-medium"

@@ -26,7 +26,8 @@ export const GRADE_OPTIONS = [
   'University Year 1',
   'University Year 2',
   'University Year 3',
-  'University Honours'
+  'University Honours',
+  'Trade / Career Skills'
 ] as const;
 
 export type GradeOption = typeof GRADE_OPTIONS[number];
@@ -136,6 +137,14 @@ export const UNIVERSITY_SUBJECTS = [
   'Academic Writing & Research Methodology'
 ];
 
+// 6. Trade / Career Skills
+export const TRADE_SUBJECTS = [
+  'Mechanical Fitting',
+  'Welding',
+  'Boilermaker',
+  'Motor / Diesel Mechanic'
+];
+
 /**
  * Returns the relevant subject list based on the chosen Grade/Level.
  */
@@ -158,6 +167,9 @@ export function getSubjectsForGrade(grade: string): string[] {
   }
   if (g.startsWith('University')) {
     return UNIVERSITY_SUBJECTS;
+  }
+  if (g.toLowerCase().includes('trade')) {
+    return TRADE_SUBJECTS;
   }
 
   return FET_CAPS_SUBJECTS;

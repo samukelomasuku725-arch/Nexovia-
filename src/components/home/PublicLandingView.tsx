@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * NEXOVIAN (Pty) Ltd | Reg: 2026/234078/07 | nexovian.group
- * 2-Day Free Trial -> R60/month via Paystack
+ * 7-Day Free Trial -> R60/month via Paystack
  */
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -121,7 +121,7 @@ const MEMO_DEMO_EXPLANATIONS: Record<string, string> = {
 };
 
 export const PublicLandingView: React.FC = () => {
-  const { setCurrentTab, setActiveLearningLanguage, updateLearningContext } = useLearning();
+  const { setCurrentTab, setActiveLearningLanguage, updateLearningContext, tracks, openLesson, setActiveTrackId } = useLearning();
   const { isAuthenticated, user } = useAuth();
 
   // Selected Language & Grade
@@ -143,7 +143,7 @@ export const PublicLandingView: React.FC = () => {
     };
     refresh();
     if (isAuthenticated && user?.email) {
-      syncSubscriptionStatus(user.email, user.id)
+      syncSubscriptionStatus(user.email, user.id, user.createdAt)
         .then(() => refresh())
         .catch(() => {});
     }
@@ -152,7 +152,7 @@ export const PublicLandingView: React.FC = () => {
       mounted = false;
       window.removeEventListener('nexovian-subscription-updated', refresh);
     };
-  }, [isAuthenticated, user?.email, user?.id]);
+  }, [isAuthenticated, user?.email, user?.id, user?.createdAt]);
 
   // Memo Demo state
   const [demoLang, setDemoLang] = useState('isiZulu');
@@ -181,7 +181,79 @@ export const PublicLandingView: React.FC = () => {
     return filteredHomeChapters.slice(0, 12);
   }, [filteredHomeChapters, homeSubjectFilter, showAllHomeSubjects]);
 
-  // Global Search filter across Study Guide / TVET chapters AND FULL_PAPERS
+  const getTradeEmoji = (trackId: string) =>
+    trackId === 'mechanical-fitting'
+      ? '🔧'
+      : trackId === 'welding'
+      ? '🔥'
+      : trackId === 'boilermaker'
+      ? '🏗️'
+      : '🚗';
+
+  const getTradeTabForTrack = (trackId: string) =>
+    trackId === 'mechanical-fitting'
+      ? ('tradeMechanicalFitting' as const)
+      : trackId === 'welding'
+      ? ('tradeWelding' as const)
+      : trackId === 'boilermaker'
+      ? ('tradeBoilermaker' as const)
+      : trackId === 'motor-diesel-mechanic'
+      ? ('tradeMotorDiesel' as const)
+      : ('trade' as const);
+
+  const matchesPartialQuery = (fields: Array<string | undefined>, rawQuery: string) => {
+    const q = rawQuery.trim().toLowerCase();
+    if (!q) return false;
+    const haystack = fields.filter(Boolean).join(' ').toLowerCase();
+    if (haystack.includes(q)) return true;
+    const tokens = q.split(/\s+/).filter(Boolean);
+    return tokens.length > 0 && tokens.every((tok) => haystack.includes(tok));
+  };
+
+  // Global Search filter across Trade tracks & lessons, Study Guide / TVET chapters, AND FULL_PAPERS
+  const tradeTracks = useMemo(
+    () => tracks.filter((t) => t.category === 'trade'),
+    [tracks]
+  );
+
+  const globalTradeTrackResults = useMemo(() => {
+    if (!globalSearchQuery.trim()) return [];
+    return tradeTracks.filter((track) =>
+      matchesPartialQuery(
+        [track.title, track.tagline, track.description, track.category, ...track.skills],
+        globalSearchQuery
+      )
+    );
+  }, [tradeTracks, globalSearchQuery]);
+
+  const globalTradeLessonResults = useMemo(() => {
+    if (!globalSearchQuery.trim()) return [];
+    const allTradeLessons = tradeTracks.flatMap((track) =>
+      track.modules.flatMap((mod) =>
+        mod.lessons.map((lesson) => ({
+          ...lesson,
+          trackTitle: track.title,
+          trackId: track.id
+        }))
+      )
+    );
+    return allTradeLessons
+      .filter((lesson) =>
+        matchesPartialQuery(
+          [
+            lesson.title,
+            lesson.subtitle,
+            lesson.trackTitle,
+            lesson.content.overview,
+            ...(lesson.toolsNeeded || []),
+            ...(lesson.tradeTerms?.map((t) => t.term) || [])
+          ],
+          globalSearchQuery
+        )
+      )
+      .slice(0, 16);
+  }, [tradeTracks, globalSearchQuery]);
+
   const globalStudyGuideResults = useMemo(() => {
     const q = globalSearchQuery.trim().toLowerCase();
     if (!q) return [];
@@ -239,12 +311,15 @@ export const PublicLandingView: React.FC = () => {
   };
 
   const handleStartTrial = async () => {
+    persistSelectedContext();
     const {
       data: { user: authUser }
     } = await supabase.auth.getUser();
     if (!authUser) {
       if (typeof window !== 'undefined') {
-        window.location.href = '/login?next=' + window.location.pathname;
+        window.location.href = '/signup?next=' + encodeURIComponent('/app');
+      } else {
+        setCurrentTab('signup');
       }
       return;
     }
@@ -341,7 +416,7 @@ export const PublicLandingView: React.FC = () => {
               <Search className="w-4 h-4 text-[#FFD400] absolute left-3 pointer-events-none" />
               <input
                 type="text"
-                placeholder="Search: N4 Electrotechnics, INF1505, Grade 12..."
+                placeholder="Search School, TVET, Trade (Fitting, Welding)..."
                 value={globalSearchQuery}
                 onChange={(e) => {
                   setGlobalSearchQuery(e.target.value);
@@ -482,7 +557,7 @@ export const PublicLandingView: React.FC = () => {
                 >
                   <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-black shrink-0" />
                   <span className="sm:hidden">Free Trial</span>
-                  <span className="hidden sm:inline">Start 2-Day Free Trial</span>
+                  <span className="hidden sm:inline">Start 7-Day Free Trial</span>
                 </button>
               </>
             )}
@@ -527,10 +602,13 @@ export const PublicLandingView: React.FC = () => {
                 <span>Popular:</span>
               </span>
               {[
+                { label: 'Mechanical Fitting', q: 'Mechanical Fitting' },
+                { label: 'Welding', q: 'Welding' },
+                { label: 'Boilermaker', q: 'Boilermaker' },
+                { label: 'Diesel', q: 'Diesel' },
                 { label: 'TVET N1–N6', q: 'TVET' },
                 { label: 'BCom Accounting', q: 'Financial Accounting' },
                 { label: 'LLB Law', q: 'Constitutional Law' },
-                { label: 'Nursing', q: 'Anatomy' },
                 { label: 'N4 Electrotechnics', q: 'N4 Electrotechnics' },
                 { label: 'Grade 12 Physics', q: 'Momentum' }
               ].map((chip) => (
@@ -624,13 +702,13 @@ export const PublicLandingView: React.FC = () => {
               </a>
             </div>
 
-            {/* ACTIVE SUBSCRIPTION CARD OR SINGLE MAIN 2-DAY FREE TRIAL CTA */}
+            {/* ACTIVE SUBSCRIPTION CARD OR SINGLE MAIN 7-DAY FREE TRIAL CTA */}
             {hasActiveAccess ? (
               <div id="instant-unlock" className="mt-10 max-w-3xl mx-auto bg-gradient-to-r from-[#0A1F44] via-[#102B60] to-[#061128] border-2 border-[#FFD400] rounded-3xl p-6 sm:p-8 text-center shadow-2xl relative overflow-hidden">
                 <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-mono font-bold uppercase mb-3">
                   <Sparkles className="w-3.5 h-3.5 text-[#FFD400]" />
                   <span>
-                    {subRecord?.status === 'trial' ? '2-Day Free Trial Active' : 'Subscription Active'}
+                    {subRecord?.status === 'trial' ? '7-Day Free Trial Active' : 'Subscription Active'}
                   </span>
                 </div>
 
@@ -669,27 +747,21 @@ export const PublicLandingView: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <div id="instant-unlock" className="mt-10 max-w-3xl mx-auto bg-[#0A1F44] border-2 border-[#FFB612] rounded-3xl p-6 sm:p-8 text-left shadow-2xl relative overflow-hidden">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-5 border-b border-white/10">
-                  <div>
+              <div id="instant-unlock" className="mt-10 max-w-3xl mx-auto bg-[#0A1F44] border-2 border-[#FFB612] rounded-3xl p-5 sm:p-8 text-left shadow-2xl relative overflow-hidden">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-white/10">
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2 text-xs font-mono font-bold uppercase text-[#FFB612]">
-                      <Sparkles className="w-4 h-4 text-[#FFB612]" />
-                      <span>2-Day Free Trial &bull; First R60 charge in 2 days</span>
-                      {isAuthenticated && (
-                        <span className="px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-[10px]">
-                          {subRecord?.status === 'cancelled'
-                            ? 'Cancelled'
-                            : subRecord?.status === 'expired'
-                            ? 'Trial Expired'
-                            : 'Trial Not Started'}
-                        </span>
-                      )}
+                      <Sparkles className="w-4 h-4 text-[#FFB612] shrink-0" />
+                      <span>7 days free, then R60/month. No card needed to start.</span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px]">
+                        7-DAY FREE TRIAL
+                      </span>
                     </div>
-                    <h3 className="font-display font-black text-xl sm:text-2xl text-white mt-1">
+                    <h3 className="font-display font-black text-xl sm:text-2xl text-white mt-1.5 leading-snug">
                       Choose Your Language &amp; Grade &mdash; Start Free Trial
                     </h3>
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="sm:text-right shrink-0">
                     <div className="text-2xl font-black text-[#FFB612]">R0 Today</div>
                     <div className="text-[11px] text-white/60">Then R60/month &bull; Cancel anytime</div>
                   </div>
@@ -697,12 +769,12 @@ export const PublicLandingView: React.FC = () => {
 
                 {/* 1. CHOOSE LANGUAGE */}
                 <div className="mt-5">
-                  <div className="flex items-center justify-between mb-2.5">
-                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-white/80 flex items-center gap-1.5">
-                      <Languages className="w-4 h-4 text-[#FFB612]" />
-                      <span>1. SELECT YOUR LANGUAGE (ALL 12 incl SASL):</span>
+                  <div className="flex flex-col gap-1 mb-3">
+                    <span className="w-full text-xs font-mono font-bold uppercase tracking-wider text-white/80 flex items-start gap-1.5 leading-snug">
+                      <Languages className="w-4 h-4 text-[#FFB612] shrink-0 mt-0.5" />
+                      <span>1. SELECT YOUR LANGUAGE (ALL 12 INCL SASL):</span>
                     </span>
-                    <span className="text-xs text-[#FFB612] font-bold">
+                    <span className="text-xs text-[#FFB612] font-bold pl-5 break-words">
                       {selectedLangObj.name} ({selectedLangObj.native})
                     </span>
                   </div>
@@ -731,12 +803,12 @@ export const PublicLandingView: React.FC = () => {
 
                 {/* 2. CHOOSE GRADE */}
                 <div className="mt-6">
-                  <div className="flex items-center justify-between mb-2.5">
-                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-white/80 flex items-center gap-1.5">
-                      <GraduationCap className="w-4 h-4 text-[#FFB612]" />
+                  <div className="flex flex-col gap-1 mb-3">
+                    <span className="w-full text-xs font-mono font-bold uppercase tracking-wider text-white/80 flex items-start gap-1.5 leading-snug">
+                      <GraduationCap className="w-4 h-4 text-[#FFB612] shrink-0 mt-0.5" />
                       <span>2. Select Grade (Grade 4 to University):</span>
                     </span>
-                    <span className="text-xs text-[#FFB612] font-bold">
+                    <span className="text-xs text-[#FFB612] font-bold pl-5 break-words">
                       {selectedGradeObj.name} &bull; {selectedGradeObj.level}
                     </span>
                   </div>
@@ -781,13 +853,15 @@ export const PublicLandingView: React.FC = () => {
                     <span>
                       {checkoutLoading
                         ? 'Connecting to Paystack...'
-                        : 'Start 2-Day Free Trial - Then R60/month'}
+                        : isAuthenticated
+                        ? 'Subscribe R60/month'
+                        : 'Start 7-Day Free Trial'}
                     </span>
                     <ArrowRight className="w-4 h-4 shrink-0 ml-0.5" />
                   </button>
                   <TestOneRandButton className="mt-3" />
                   <p className="mt-2.5 text-center text-[11px] text-white/60">
-                    Create an account or log in &bull; Full access for 2 days free &bull; Cancel before 2 days and pay R0
+                    7 days free, then R60/month. No card needed to start.
                   </p>
                 </div>
               </div>
@@ -1063,8 +1137,8 @@ export const PublicLandingView: React.FC = () => {
                 {
                   step: '1',
                   icon: '🚀',
-                  title: '1. Start Free Trial',
-                  desc: 'Unlock full access for 2 days free (R0 today) — cancel anytime before 2 days.'
+                  title: '1. Start 7-Day Free Trial',
+                  desc: '7 days free, then R60/month. No card needed to start.'
                 },
                 {
                   step: '2',
@@ -1133,7 +1207,7 @@ export const PublicLandingView: React.FC = () => {
                   className="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl bg-[#FFD400] hover:bg-yellow-400 text-black font-black text-sm sm:text-base shadow-lg transition-all hover:scale-105 active:scale-95 cursor-pointer disabled:opacity-60"
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>{checkoutLoading ? 'Connecting Paystack...' : '1. Start Free Trial Now'}</span>
+                  <span>{checkoutLoading ? 'Connecting Paystack...' : 'Start 7-Day Free Trial'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               )}
@@ -1381,13 +1455,13 @@ export const PublicLandingView: React.FC = () => {
           {hasActiveAccess ? (
             <div className="max-w-xl mx-auto bg-gradient-to-br from-[#0D1E42] via-[#102B60] to-[#061128] border-2 border-[#FFD400] rounded-3xl p-8 sm:p-10 text-center shadow-2xl relative overflow-hidden">
               <div className="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-mono font-bold uppercase mb-4">
-                {subRecord?.status === 'trial' ? '2-DAY FREE TRIAL ACTIVE' : 'SUBSCRIPTION ACTIVE'}
+                {subRecord?.status === 'trial' ? '7-DAY FREE TRIAL ACTIVE' : 'SUBSCRIPTION ACTIVE'}
               </div>
               <h3 className="font-display font-black text-2xl sm:text-3xl text-white mb-2">
                 Full Access Active
               </h3>
               <p className="text-sm text-[#FFD400] font-bold mb-6">
-                All Study Guides, AI Tutor &amp; Past Papers Unlocked
+                Unlimited lessons, past papers, quizzes, explanations in all 11 languages
               </p>
               <button
                 type="button"
@@ -1402,36 +1476,22 @@ export const PublicLandingView: React.FC = () => {
           ) : (
             <div className="max-w-md mx-auto bg-[#0A1F44] border-2 border-[#007A4D] rounded-3xl p-8 sm:p-10 text-center shadow-2xl relative overflow-hidden">
               <div className="inline-block px-3 py-1 rounded-full bg-[#007A4D] text-white text-xs font-mono font-bold uppercase mb-4">
-                2-DAY FREE TRIAL &bull; THEN R60/MONTH
+                7-Day Free Trial
               </div>
 
               <div className="flex items-baseline justify-center gap-1.5 mb-2">
-                <span className="text-5xl font-display font-black text-[#FFB612]">R0</span>
-                <span className="text-sm font-bold text-white/60">today &bull; then R60/month</span>
+                <span className="text-2xl font-display font-bold text-white/80">Then</span>
+                <span className="text-5xl font-display font-black text-[#FFB612]">R60</span>
+                <span className="text-sm font-bold text-white/70">/month</span>
               </div>
 
-              <p className="text-xs text-white/70 mb-6">
-                First R60 payment charged after 2 days &bull; Cancel anytime before 2 days for R0
+              <p className="text-sm font-semibold text-white/90 mb-4 leading-relaxed">
+                Unlimited lessons, past papers, quizzes, explanations in all 11 languages
               </p>
 
-              <ul className="text-left text-xs sm:text-sm space-y-3 mb-8 text-white/90">
-                <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-[#007A4D] shrink-0" />
-                  <span>Full CAPS Grade 12 Study Guides</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-[#007A4D] shrink-0" />
-                  <span>All 12 official South African languages (incl SASL)</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-[#007A4D] shrink-0" />
-                  <span>4000+ DBE Past Papers with step-by-step memos</span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-[#007A4D] shrink-0" />
-                  <span>Cancel anytime before 2 days &bull; R0 charged</span>
-                </li>
-              </ul>
+              <p className="text-xs text-white/70 mb-8">
+                No card needed to start. Cancel anytime.
+              </p>
 
               <button
                 type="button"
@@ -1443,7 +1503,9 @@ export const PublicLandingView: React.FC = () => {
                 <span>
                   {checkoutLoading
                     ? 'Connecting Paystack...'
-                    : 'Start 2-Day Free Trial - Then R60/month'}
+                    : isAuthenticated
+                    ? 'Subscribe R60/month'
+                    : 'Start 7-Day Free Trial'}
                 </span>
                 <ArrowRight className="w-4 h-4 text-black shrink-0" />
               </button>
@@ -1474,8 +1536,22 @@ export const PublicLandingView: React.FC = () => {
             </div>
           </div>
 
-          <p className="text-xs text-white/70">
-            Built in Mpumalanga &bull; Level 1 B-BBEE &bull; 100% CAPS Aligned &bull;{' '}
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-white/70">
+            <span>Built in Mpumalanga &bull; Level 1 B-BBEE &bull; 100% CAPS Aligned</span>
+            <a
+              href="/about-the-founder"
+              onClick={(e) => {
+                e.preventDefault();
+                setCurrentTab('aboutFounder');
+                if (typeof window !== 'undefined') {
+                  window.history.pushState({}, '', '/about-the-founder');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }}
+              className="text-white/90 hover:text-[#FFB612] hover:underline font-semibold"
+            >
+              About The Founder
+            </a>
             <a
               href={WHATSAPP_URL}
               target="_blank"
@@ -1485,7 +1561,7 @@ export const PublicLandingView: React.FC = () => {
               <MessageCircle className="w-3.5 h-3.5" />
               <span>Need help? WhatsApp 063 650 8381</span>
             </a>
-          </p>
+          </div>
 
           <p className="text-white/40 text-[11px]">
             &copy; {new Date().getFullYear()} NEXOVIAN (Pty) Ltd. All rights reserved.
@@ -1541,7 +1617,7 @@ export const PublicLandingView: React.FC = () => {
                   className="w-full py-3 bg-[#FFD400] text-black font-black rounded-xl text-xs hover:bg-yellow-400 flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>Start 2-Day Free Trial - Then R60/month</span>
+                  <span>Start 7-Day Free Trial</span>
                 </button>
               )}
             </div>
@@ -1564,7 +1640,7 @@ export const PublicLandingView: React.FC = () => {
             <div className="flex items-center gap-2 mb-4 pr-10">
               <Search className="w-5 h-5 text-[#FFD400] shrink-0" />
               <h3 className="font-display font-black text-lg sm:text-xl text-white">
-                Search Study Guides, TVET N1–N6 &amp; Past Papers
+                Search School, TVET, Trade &amp; Past Papers
               </h3>
             </div>
 
@@ -1573,7 +1649,7 @@ export const PublicLandingView: React.FC = () => {
               <input
                 type="text"
                 autoFocus
-                placeholder="Search anything: N4 Electrotechnics, Power Machines, Momentum, INF1505..."
+                placeholder="Search School, TVET, Trade (Fitting, Welding, Boilermaker, Diesel), Past Papers..."
                 value={globalSearchQuery}
                 onChange={(e) => setGlobalSearchQuery(e.target.value)}
                 className="w-full pl-10 pr-10 py-3 rounded-2xl bg-[#061128] border border-[#FFD400]/70 text-white text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFD400]"
@@ -1592,7 +1668,7 @@ export const PublicLandingView: React.FC = () => {
             {/* Quick search chips */}
             <div className="flex flex-wrap items-center gap-1.5 mb-5 pb-4 border-b border-[#1E3A6E]">
               <span className="text-[11px] font-mono text-[#FFD400] font-bold mr-1">Popular:</span>
-              {['TVET', 'N4 Electrotechnics', 'Financial Accounting', 'LLB Law', 'Nursing', 'Psychology', 'Momentum'].map((tag) => (
+              {['Mechanical Fitting', 'Welding', 'Boilermaker', 'Diesel', 'TVET', 'N4 Electrotechnics', 'Financial Accounting', 'Momentum'].map((tag) => (
                 <button
                   key={tag}
                   onClick={() => setGlobalSearchQuery(tag)}
@@ -1607,19 +1683,105 @@ export const PublicLandingView: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 mb-3 font-mono">
               <span>
                 {globalSearchQuery
-                  ? `Found ${globalStudyGuideResults.length} study guide(s) & ${globalSearchResults.length} past paper(s)`
-                  : `Type to search all ${ALL_STUDY_GUIDE_CHAPTERS.length} Study Guide chapters (Grade 12, TVET N1–N6 & Degree) and past papers`}
+                  ? `Found ${globalTradeTrackResults.length} trade track(s), ${globalTradeLessonResults.length} trade lesson(s), ${globalStudyGuideResults.length} study guide(s) & ${globalSearchResults.length} past paper(s)`
+                  : `Search Trade Skills (32 lessons), ${ALL_STUDY_GUIDE_CHAPTERS.length} Study Guide chapters & past papers`}
               </span>
-              <span className="text-[#FFD400]">Grade 4 to University, TVET N1–N6 &amp; Degree</span>
+              <span className="text-[#FFD400]">School, TVET N1–N6, Degree &amp; Trade Skills</span>
             </div>
 
             {/* Results list */}
             <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
-              {globalSearchQuery && globalStudyGuideResults.length === 0 && globalSearchResults.length === 0 && (
-                <div className="p-8 text-center text-slate-300 text-xs">
-                  No direct matches for &ldquo;{globalSearchQuery}&rdquo;. Try searching a TVET N-level (e.g. N4, Electronics), Physics, Maths, or course code.
+              {globalSearchQuery &&
+                globalTradeTrackResults.length === 0 &&
+                globalTradeLessonResults.length === 0 &&
+                globalStudyGuideResults.length === 0 &&
+                globalSearchResults.length === 0 && (
+                <div className="p-6 text-center text-slate-300 text-xs space-y-3">
+                  <p>
+                    No direct matches for &ldquo;{globalSearchQuery}&rdquo;. Try a Trade track (Mechanical Fitting, Welding, Boilermaker, Diesel) or a School / TVET subject (e.g. N4, Momentum).
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    {tradeTracks.map((tr) => (
+                      <button
+                        key={tr.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveTrackId(tr.id);
+                          setCurrentTab(getTradeTabForTrack(tr.id));
+                          setIsSearchModalOpen(false);
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-[#061128] hover:bg-[#132959] border border-[#FFD400]/50 text-[#FFD400] font-bold text-xs cursor-pointer transition-colors"
+                      >
+                        {getTradeEmoji(tr.id)} {tr.title}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
+
+              {/* Trade / Career Track Matches */}
+              {globalTradeTrackResults.map((track) => {
+                const lessonCount = track.modules.reduce((sum, m) => sum + m.lessons.length, 0);
+                return (
+                  <button
+                    key={track.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTrackId(track.id);
+                      setCurrentTab(getTradeTabForTrack(track.id));
+                      setIsSearchModalOpen(false);
+                    }}
+                    className="w-full text-left p-4 rounded-2xl bg-[#061128] border border-[#FFD400]/60 hover:border-[#FFD400] hover:bg-[#0D1E42] transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-2 py-0.5 rounded-md bg-[#FFD400]/20 border border-[#FFD400]/40 text-[#FFD400] font-mono text-[10px] font-bold">
+                          Trade / Career Track
+                        </span>
+                      </div>
+                      <h4 className="font-display font-black text-sm sm:text-base text-white break-words">
+                        {getTradeEmoji(track.id)} {track.title} - Trade / Career - {lessonCount} Lessons
+                      </h4>
+                      <p className="text-xs text-slate-300 line-clamp-2">{track.tagline}</p>
+                    </div>
+                    <span className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#FFD400] text-black font-black text-xs flex items-center justify-center gap-1.5 shrink-0">
+                      <span>Open Track</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                  </button>
+                );
+              })}
+
+              {/* Trade Lesson Matches */}
+              {globalTradeLessonResults.map((lesson) => (
+                <button
+                  key={lesson.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTrackId(lesson.trackId);
+                    setCurrentTab(getTradeTabForTrack(lesson.trackId));
+                    openLesson(lesson.id);
+                    setIsSearchModalOpen(false);
+                  }}
+                  className="w-full text-left p-3.5 rounded-2xl bg-[#061128] border border-[#1E3A6E] hover:border-[#FFD400] hover:bg-[#0D1E42] transition-all flex items-center justify-between gap-3 cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-mono font-bold text-[#FFD400] block truncate">
+                      {getTradeEmoji(lesson.trackId)} {lesson.trackTitle} • Trade Lesson
+                    </span>
+                    <div className="font-display font-bold text-xs sm:text-sm text-white truncate">
+                      {lesson.title}
+                    </div>
+                    <span className="text-[11px] text-slate-300 truncate block">
+                      {lesson.subtitle}
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-bold text-[#FFD400] shrink-0 flex items-center gap-1">
+                    <span>Open Lesson</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </button>
+              ))}
 
               {/* Study Guide & TVET Chapter Matches */}
               {globalStudyGuideResults.map((ch) => {

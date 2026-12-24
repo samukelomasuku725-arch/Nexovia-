@@ -16,7 +16,12 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '../supabase';
 import type { User, Session } from '@supabase/supabase-js';
-import { syncSubscriptionStatus, clearCachedPaystackFlags } from '../services/paystackService';
+import {
+  syncSubscriptionStatus,
+  clearCachedPaystackFlags,
+  saveLocalTrialRecord,
+  TRIAL_MS
+} from '../services/paystackService';
 
 export interface UserProfile {
   id: string;
@@ -84,16 +89,52 @@ export async function syncUserProfileToSupabase(
 ) {
   try {
     const cleanEmail = String(user.email || '').trim().toLowerCase();
+    const createdAtIso = user.created_at || new Date().toISOString();
+    const createdMs = new Date(createdAtIso).getTime();
+    const trialEndIso = new Date((Number.isFinite(createdMs) ? createdMs : Date.now()) + TRIAL_MS).toISOString();
+
+    if (cleanEmail) {
+      saveLocalTrialRecord(cleanEmail, createdAtIso, trialEndIso);
+    }
+
     const { error } = await supabase.from('profiles').upsert(
       {
         id: user.id,
         email: cleanEmail,
-        created_at: user.created_at || new Date().toISOString()
+        created_at: createdAtIso,
+        trial_start: createdAtIso,
+        trial_end: trialEndIso,
+        is_unlocked: false,
+        subscription_status: 'trial'
       },
       { onConflict: 'id', ignoreDuplicates: true }
     );
     if (error) {
-      console.warn('Note on Supabase profiles sync:', error.message);
+      // Fallback if trial_start column isn't present in the database schema
+      const { error: retryErr } = await supabase.from('profiles').upsert(
+        {
+          id: user.id,
+          email: cleanEmail,
+          created_at: createdAtIso,
+          trial_end: trialEndIso,
+          is_unlocked: false,
+          subscription_status: 'trial'
+        },
+        { onConflict: 'id', ignoreDuplicates: true }
+      );
+      if (retryErr) {
+        const { error: minimalErr } = await supabase.from('profiles').upsert(
+          {
+            id: user.id,
+            email: cleanEmail,
+            created_at: createdAtIso
+          },
+          { onConflict: 'id', ignoreDuplicates: true }
+        );
+        if (minimalErr) {
+          console.warn('Note on Supabase profiles sync:', minimalErr.message);
+        }
+      }
     }
   } catch (err) {
     console.warn('Supabase profiles sync error:', err);
@@ -181,7 +222,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             sessionStorage.setItem(TAB_SESSION_KEY, 'true');
             // Sync to Supabase profiles table and check is_unlocked + subscription_status on page load
             syncUserProfileToSupabase(initialSession.user, profile.name, profile.preferredLanguage);
-            syncSubscriptionStatus(profile.email, profile.id).catch(() => {});
+            syncSubscriptionStatus(profile.email, profile.id, profile.createdAt).catch(() => {});
           } else {
             // Check if there was no active supabase session
             setSession(null);
@@ -247,7 +288,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
           // Save user to Supabase profiles table and check is_unlocked + subscription_status on login
           await syncUserProfileToSupabase(currentSession.user, profile.name, lang);
-          await syncSubscriptionStatus(profile.email, profile.id).catch(() => {});
+          await syncSubscriptionStatus(profile.email, profile.id, profile.createdAt).catch(() => {});
         } else {
           setSession(null);
           setSupabaseUser(null);
@@ -283,9 +324,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Sync Paystack subscription status whenever user email changes
   useEffect(() => {
     if (user?.email) {
-      syncSubscriptionStatus(user.email, user.id).catch(() => {});
+      syncSubscriptionStatus(user.email, user.id, user.createdAt).catch(() => {});
     }
-  }, [user?.email, user?.id]);
+  }, [user?.email, user?.id, user?.createdAt]);
 
   // Sign up with Email + Password + Full Name + Language preference (persists to DB + Supabase)
   const signUpWithEmail = async (
@@ -367,7 +408,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.setItem('nexovian_last_email', cleanEmail);
     sessionStorage.setItem(TAB_SESSION_KEY, 'true');
 
-    await syncSubscriptionStatus(profile.email, profile.id);
+    const signupStartIso = profile.createdAt || new Date().toISOString();
+    const signupEndIso = new Date(new Date(signupStartIso).getTime() + TRIAL_MS).toISOString();
+    saveLocalTrialRecord(profile.email, signupStartIso, signupEndIso);
+
+    await syncSubscriptionStatus(profile.email, profile.id, signupStartIso);
     return { user: profile, supabase: supaData };
   };
 
@@ -465,7 +510,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.setItem('nexovian_logged_in', 'true');
     localStorage.setItem('nexovian_last_email', cleanEmail);
 
-    await syncSubscriptionStatus(profile.email, profile.id);
+    await syncSubscriptionStatus(profile.email, profile.id, profile.createdAt);
     return { user: profile, supabase: supaData };
   };
 

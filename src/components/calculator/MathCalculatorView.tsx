@@ -585,7 +585,7 @@ export const MathCalculatorView: React.FC = () => {
                     onClick={handleStartTrial}
                     className="px-6 py-3 bg-[#FFD700] hover:bg-yellow-400 text-slate-950 font-black text-sm rounded-xl shadow-xl transition-all cursor-pointer flex items-center gap-2"
                   >
-                    <span>Unlock full steps with R60/month - Start 2-Day Free Trial</span>
+                    <span>Unlock full steps with R60/month - Start 7-Day Free Trial</span>
                   </button>
                   <button
                     onClick={() => setCurrentTab('login')}

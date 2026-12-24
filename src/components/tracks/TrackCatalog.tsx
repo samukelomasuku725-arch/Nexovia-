@@ -13,7 +13,8 @@ export const TrackCatalog: React.FC = () => {
     { id: 'Software Engineering', label: 'Engineering' },
     { id: 'Artificial Intelligence', label: 'AI & Systems' },
     { id: 'Cloud & Infrastructure', label: 'Cloud & DevOps' },
-    { id: 'Design & UX', label: 'Product & Design' }
+    { id: 'Design & UX', label: 'Product & Design' },
+    { id: 'trade', label: 'Trade Skills' }
   ];
 
   const filteredTracks = selectedCategory === 'all'
@@ -100,11 +101,16 @@ export const TrackCatalog: React.FC = () => {
                     <span className="font-semibold px-2 py-0.5 rounded bg-slate-900/80 backdrop-blur-sm">
                       {track.category}
                     </span>
-                    {isCurrentActive && (
+                    {isCompleted ? (
+                      <span className="font-semibold px-2 py-0.5 rounded bg-emerald-500 text-slate-950 flex items-center gap-1">
+                        <Award className="w-3 h-3" />
+                        Certificate Earned
+                      </span>
+                    ) : isCurrentActive ? (
                       <span className="font-semibold px-2 py-0.5 rounded bg-amber-500 text-slate-950">
                         In Progress
                       </span>
-                    )}
+                    ) : null}
                   </div>
 
                   <div className="absolute bottom-3 left-3 right-3 text-xs text-white/90 flex items-center justify-between font-medium">

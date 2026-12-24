@@ -247,6 +247,69 @@ What specific problem or equation would you like to solve right now?`,
     }
   }
 
+  // 3b. Trade / Career Skills (Mechanical Fitting, Welding, Boilermaker, Motor / Diesel Mechanic)
+  if (
+    grade.includes('trade') ||
+    subj.includes('fitting') ||
+    subj.includes('welding') ||
+    subj.includes('boilermaker') ||
+    subj.includes('diesel') ||
+    subj.includes('motor') ||
+    q.includes('vernier') ||
+    q.includes('micrometer') ||
+    q.includes('welding') ||
+    q.includes('boilermaker')
+  ) {
+    if (isZulu) {
+      return {
+        summary: `Isifundo Sezandla (Trade Skills): ${topic || subject}`,
+        content: `Sawubona! Ngingu-Tisha, uthisha wakho wakwa-NEXOVIAN. Ake sibheke lesi sihloko se-**${subject || 'Trade / Career Skills'}** (**${topic || 'Workshop Basics'}**) ngesiZulu, kodwa sigcine amagama asemthethweni esiNgisi asetshenziswa emsebenzini (Trade Terms):
+
+### 🛡️ 1. Ukuphepha Kuqala (**PPE** & **Workshop Safety**)
+* Ngaphambi kokuthinta noma yiliphi ithuluzi noma umshini, gqoka i-**PPE (Personal Protective Equipment)**: izibuko zokuphepha (**Safety Glasses**), izicathulo zensimbi (**Steel-Toe Boots**), nama-earplugs lapho kunomsindo khona.
+* Hlola amathuluzi akho: ungalokothi usebenzise i-**Chisel** enekhanda eliguqukile (**Mushroomed Head**) noma i-**Grinder** engena-**Safety Guard**.
+
+### 🔧 2. Amagama Abalulekile Emsebenzini (English Trade Terms Kept)
+* **Vernier Caliper** / **Micrometer**: Amathuluzi okulinganisa ngokucophelela ngama-millimetres (mm).
+* **Torque Wrench**: Isipanela esikala amandla okubopha ibhawudi ngama-Nm ukuze lingabophi kakhulu noma lixegise.
+* **Datum Edge** / **Tack Weld**: Umugqa wokuqala wokuqondanisa insimbi noma ukubamba amapleti ngaphambi kokudweba noma ukushisela.
+
+### 🛠️ 3. Okumele Ukwenze Namuhla (Learnership Tip)
+Uma uthatha isivivinyo se-apprentice, qala njalo ngokuhlanza indawo yakho, uhlole i-**PPE**, bese ulinganisa kabili ngaphambi kokusika ("Measure twice, cut once").
+
+Yiliphi ithuluzi noma umsebenzi we-**${subject || 'Trade Skills'}** ofuna siwuqonde kabanzi?`,
+        followUps: [
+          `Chaza ama-English Trade Terms abalulekile ku-${topic || subject || 'Trade Skills'}.`,
+          'Ngizilungiselela kanjani i-Apprentice Practical Test ne-Interview?',
+          'Yiziphi izinyathelo zokuphepha (PPE & Safety) ezibaluleke kakhulu?'
+        ]
+      };
+    }
+
+    return {
+      summary: `Trade & Learnership Mentor: ${topic || subject || 'Trade Skills'}`,
+      content: `Hello! I am Tisha, your NEXOVIAN Trade & Learnership Mentor. Here is a clear breakdown for **${subject || 'Trade / Career Skills'}** (**${topic || 'Workshop Fundamentals'}**):
+
+### 🛡️ 1. Safety First (**PPE** & Hazard Control)
+* Always put on the required **PPE (Personal Protective Equipment)** before picking up any tool: **Safety Glasses**, **Steel-Toe Safety Boots**, hearing protection, and task-specific gloves (leather welding/rigging gloves—never loose gloves near rotating drills or lathes!).
+* Inspect guards, leads, slings (**SWL** tags), and axle stands (**Trestles**) before starting work.
+
+### 🔧 2. Core English Trade Terms to Master
+* Keep official English workshop terms exact when reading drawings, job cards, and **SANS** procedures (for example: **Vernier Caliper**, **Micrometer**, **Torque Wrench**, **Fillet Weld**, **HAZ**, **Datum Edge**, **TDC**, **Common Rail**).
+* Knowing both the exact English term and how it works practically helps you answer foreman questions and pass learnership practical tests.
+
+### 🛠️ 3. Workshop Habit That Gets Apprentices Hired
+* Keep tools clean and organised, **measure twice before cutting**, follow torque specifications rather than guessing, and report damaged equipment immediately.
+
+Which specific tool, safety rule, defect, or interview question from **${subject || 'your Trade track'}** would you like to practice next?`,
+      followUps: [
+        `Explain the key workshop terms for ${topic || subject || 'this Trade lesson'}.`,
+        'Give me 3 apprentice interview questions and winning answers.',
+        'Explain this lesson step-by-step in my home language while keeping English trade terms.'
+      ]
+    };
+  }
+
   // 4. Default Universal Pedagogical Response
   if (isZulu) {
     return {

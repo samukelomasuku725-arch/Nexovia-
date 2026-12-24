@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  * 
  * NEXOVIAN - AUTHENTICATION SCREEN
- * Email + Password Create Account / Login with Database Persistence & Paystack 2-Day Free Trial Flow
+ * Email + Password Create Account / Login with Database Persistence & 7-Day Free Trial Flow
  */
 
 import React, { useState, useEffect } from 'react';
@@ -19,8 +19,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useLearning } from '../../context/LearningContext';
 import {
-  PENDING_TRIAL_STORAGE_KEY,
-  startTwoDayFreeTrialCheckout
+  PENDING_TRIAL_STORAGE_KEY
 } from '../../services/paystackService';
 
 type AuthViewMode = 'login' | 'signup' | 'forgot_password';
@@ -197,33 +196,34 @@ export const CreateAccountScreen: React.FC<{ initialMode?: 'login' | 'signup' }>
     }
   };
 
-  const completeAuthNavigation = async (authedUser: { id?: string; email?: string; name?: string } | null) => {
+  const completeAuthNavigation = async (
+    _authedUser: { id?: string; email?: string; name?: string } | null,
+    isSignup = false
+  ) => {
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem(PENDING_TRIAL_STORAGE_KEY);
+    }
+
     const safeNext = getSafeNextPath();
     if (safeNext) {
       if (typeof window !== 'undefined') {
-        sessionStorage.removeItem(PENDING_TRIAL_STORAGE_KEY);
         window.location.href = safeNext;
       }
       return;
     }
 
-    const hasPendingTrial =
-      typeof window !== 'undefined' && sessionStorage.getItem(PENDING_TRIAL_STORAGE_KEY) === 'true';
-
-    if (hasPendingTrial && authedUser?.email) {
-      const checkoutResult = await startTwoDayFreeTrialCheckout({ user: authedUser });
-      if (!checkoutResult.success && checkoutResult.error) {
-        setError(checkoutResult.error);
-        return;
+    // New signups get immediate 7-day free trial access — no card required
+    if (isSignup) {
+      setCurrentTab('home');
+      if (typeof window !== 'undefined') {
+        window.history.pushState({}, '', '/app');
       }
-      if (checkoutResult.success) {
-        return;
-      }
+      return;
     }
 
-    setCurrentTab('landing');
+    setCurrentTab('home');
     if (typeof window !== 'undefined') {
-      window.history.pushState({}, '', '/');
+      window.history.pushState({}, '', '/app');
     }
   };
 
@@ -249,7 +249,7 @@ export const CreateAccountScreen: React.FC<{ initialMode?: 'login' | 'signup' }>
         setActiveLearningLanguage(authedUser.preferredLanguage as any);
       }
 
-      await completeAuthNavigation(authedUser);
+      await completeAuthNavigation(authedUser, false);
     } catch (err: any) {
       console.error('Login error:', err);
       setError(formatAuthError(err));
@@ -297,7 +297,7 @@ export const CreateAccountScreen: React.FC<{ initialMode?: 'login' | 'signup' }>
         })
       );
 
-      await completeAuthNavigation(authedUser);
+      await completeAuthNavigation(authedUser, true);
     } catch (err: any) {
       console.error('Sign up error:', err);
       setError(formatAuthError(err));
@@ -484,7 +484,7 @@ export const CreateAccountScreen: React.FC<{ initialMode?: 'login' | 'signup' }>
             {/* Create Account switch */}
             <div className="mt-8 pt-5 border-t border-slate-200 text-center">
               <p className="text-xs text-slate-600 mb-3 font-medium">
-                New to NEXOVIAN? Start free for 2 days
+                7 days free, then R60/month. No card needed to start.
               </p>
               <button
                 type="button"
@@ -497,7 +497,7 @@ export const CreateAccountScreen: React.FC<{ initialMode?: 'login' | 'signup' }>
                 }}
                 className="w-full h-[48px] rounded-[25px] bg-white border border-[#0F172A] text-[#0F172A] font-bold text-[15px] hover:bg-slate-100 transition-all flex items-center justify-center cursor-pointer shadow-xs active:scale-[0.99]"
               >
-                Create Account - Start 2-Day Free Trial
+                Start 7-Day Free Trial
               </button>
             </div>
           </div>
@@ -513,7 +513,7 @@ export const CreateAccountScreen: React.FC<{ initialMode?: 'login' | 'signup' }>
                 Create Account
               </h2>
               <p className="text-xs font-bold text-amber-700 mt-0.5">
-                Start 2-Day Free Trial • Then R60/month • Cancel anytime
+                7 days free, then R60/month. No card needed to start.
               </p>
               <div className="mt-2.5 flex flex-wrap justify-center gap-1.5 text-[10px] text-slate-700 font-semibold">
                 <span className="px-2 py-0.5 rounded-full bg-yellow-100 border border-yellow-300">✓ 11 SA Languages</span>
@@ -656,7 +656,7 @@ export const CreateAccountScreen: React.FC<{ initialMode?: 'login' | 'signup' }>
                   disabled={loading}
                   className="w-full h-[48px] rounded-[25px] bg-[#facc15] hover:bg-[#eab308] text-[#0F172A] font-bold text-[16px] shadow-sm hover:shadow transition-all transform active:scale-[0.99] flex items-center justify-center cursor-pointer disabled:opacity-60"
                 >
-                  {loading ? 'Creating account...' : 'Create Account - Start 2-Day Free Trial'}
+                  {loading ? 'Creating account...' : 'Start 7-Day Free Trial'}
                 </button>
               </div>
 

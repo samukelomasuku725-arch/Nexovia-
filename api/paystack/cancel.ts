@@ -174,7 +174,7 @@ export default async function handler(req: any, res: any) {
       status: 'cancelled',
       charged_amount: 'R0',
       message: wasInTrial
-        ? 'Your 2-day free trial subscription has been cancelled. R0 will be charged.'
+        ? 'Your 7-Day Free Trial subscription has been cancelled. R0 will be charged.'
         : 'Your monthly subscription has been cancelled. You will not be billed again.',
       record: found
     });

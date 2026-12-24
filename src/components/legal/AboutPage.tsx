@@ -54,7 +54,7 @@ export const AboutPage: React.FC = () => {
             Aligned with CAPS Grades 4-12, TVET DHET NATED programmes, and University frameworks across all 11 official languages.
           </p>
           <p className="font-medium text-gray-900">
-            Price: R60 / 30 Days after 2-day free trial.
+            Price: R60 / 30 Days after 7-Day Free Trial.
           </p>
           <div className="pt-2 border-t border-gray-100 text-xs text-gray-600 space-y-1">
             <p>Based in Mbombela, Mpumalanga, South Africa.</p>

@@ -201,7 +201,7 @@ export const MoreToolsModal: React.FC<Props> = ({
         {
           id: 'mySubscription',
           title: 'My Subscription',
-          subtitle: 'Manage your 2-day free trial, R60 billing & cancellation',
+          subtitle: 'Manage your 7-day free trial, R60 billing & cancellation',
           icon: ShieldCheck,
           color: 'bg-[#FFD400] text-black',
           onClick: () => navigateTo('mySubscription')

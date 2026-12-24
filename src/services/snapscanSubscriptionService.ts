@@ -2,7 +2,7 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  *
- * Legacy compatibility wrapper — delegates all access checks to Paystack 2-Day Free Trial
+ * Legacy compatibility wrapper — delegates all access checks to Paystack 7-Day Free Trial
  * and Monthly Subscription status. Zero SnapScan or free-week bypasses remain.
  */
 
@@ -75,7 +75,7 @@ export function checkAccess(user?: any): AccessCheckResult {
 
   if (active) {
     const endIso = cached?.next_payment_date || cached?.trial_end_date;
-    const endMs = endIso ? new Date(endIso).getTime() : Date.now() + 2 * 24 * 60 * 60 * 1000;
+    const endMs = endIso ? new Date(endIso).getTime() : Date.now() + 7 * 24 * 60 * 60 * 1000;
     const msRem = Math.max(0, endMs - Date.now());
     const daysRemaining = cached?.days_remaining || Math.max(1, Math.ceil(msRem / (1000 * 60 * 60 * 24)));
     const hoursRemaining = cached?.hours_remaining || Math.max(1, Math.round(msRem / (1000 * 60 * 60)));
@@ -107,14 +107,14 @@ export function checkAccess(user?: any): AccessCheckResult {
 export async function verifyAndUnlockPayment(_params: any): Promise<{ success: boolean; message: string }> {
   return {
     success: false,
-    message: 'Please start your 2-Day Free Trial via Paystack checkout.'
+    message: 'Please start your 7-Day Free Trial to continue learning.'
   };
 }
 
 export async function generateUnlockCodeApi(_params: any): Promise<{ success: boolean; message: string; code?: string }> {
   return {
     success: false,
-    message: 'Please start your 2-Day Free Trial via Paystack checkout.'
+    message: 'Please start your 7-Day Free Trial to continue learning.'
   };
 }
 

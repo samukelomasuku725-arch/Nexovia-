@@ -259,7 +259,7 @@ export async function unlockCode({
   if (!record) {
     return {
       success: false,
-      message: 'Invalid code. Please check your code or start your 2-day free trial via Paystack.'
+      message: 'Invalid code. Please check your code or start your 7-Day Free Trial.'
     };
   }
 

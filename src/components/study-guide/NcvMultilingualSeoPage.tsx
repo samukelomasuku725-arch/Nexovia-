@@ -184,7 +184,7 @@ export const NcvMultilingualSeoPage: React.FC = () => {
                 className="min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#007A4D] hover:bg-emerald-700 text-white font-black text-sm transition-all cursor-pointer"
               >
                 <Sparkles className="w-4 h-4 shrink-0" />
-                <span>Start 2-Day Free Trial (R0 today)</span>
+                <span>Start 7-Day Free Trial</span>
               </button>
             )}
           </div>

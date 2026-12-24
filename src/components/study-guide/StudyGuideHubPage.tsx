@@ -404,7 +404,7 @@ export const StudyGuideHubPage: React.FC = () => {
               ) : (
                 <>
                   <Lock className="w-4 h-4" />
-                  <span>Start 2-Day Free Trial to Open</span>
+                  <span>Start 7-Day Free Trial to Open</span>
                 </>
               )}
             </a>

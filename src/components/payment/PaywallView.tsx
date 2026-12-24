@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * NEXOVIAN PAYWALL VIEW (/paywall)
- * Presents the 2-Day Free Trial (then R60/month) Paystack flow. Auth required first.
+ * Presents the 7-Day Free Trial (no card needed) for new users and expired trial paywall (R60/month) for returning unpaid users.
  */
 
 import React, { useState, useEffect } from 'react';
@@ -18,7 +18,12 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLearning } from '../../context/LearningContext';
-import { isUserActive, startTwoDayFreeTrialCheckout, syncSubscriptionStatus } from '../../services/paystackService';
+import {
+  getCachedPaystackStatus,
+  isUserActive,
+  startSevenDayFreeTrialCheckout,
+  syncSubscriptionStatus
+} from '../../services/paystackService';
 import { supabase } from '../../supabase';
 import TestOneRandButton from './TestOneRandButton';
 
@@ -40,7 +45,7 @@ export const PaywallView: React.FC = () => {
 
     checkUnlock();
     if (isAuthenticated && user?.email) {
-      syncSubscriptionStatus(user.email, user.id).then(checkUnlock).catch(() => {});
+      syncSubscriptionStatus(user.email, user.id, user.createdAt).then(checkUnlock).catch(() => {});
     }
 
     window.addEventListener('nexovian-subscription-updated', checkUnlock);
@@ -51,6 +56,15 @@ export const PaywallView: React.FC = () => {
   }, [isAuthenticated, user, setCurrentTab]);
 
   const handleStartTrial = async () => {
+    if (!isAuthenticated) {
+      if (typeof window !== 'undefined') {
+        window.location.href = '/signup?next=' + encodeURIComponent(window.location.pathname || '/home');
+      } else {
+        setCurrentTab('signup');
+      }
+      return;
+    }
+
     const {
       data: { user: authUser }
     } = await supabase.auth.getUser();
@@ -63,7 +77,7 @@ export const PaywallView: React.FC = () => {
 
     setErrorMessage(null);
     setLoading(true);
-    const res = await startTwoDayFreeTrialCheckout({
+    const res = await startSevenDayFreeTrialCheckout({
       user: { id: authUser.id, email: authUser.email, name: user?.name },
       onRequireAuth: () => {
         if (typeof window !== 'undefined') {
@@ -142,22 +156,50 @@ export const PaywallView: React.FC = () => {
               <Lock className="w-8 h-8 text-[#007A4D]" />
             </div>
 
-            <div className="inline-block px-3.5 py-1 rounded-full bg-[#FFB612]/20 border border-[#FFB612]/40 text-[#FFB612] text-xs font-mono font-bold uppercase mb-2">
-              2-DAY FREE TRIAL &bull; THEN R60/MONTH
-            </div>
+            {(() => {
+              const subRecord = user?.email ? getCachedPaystackStatus(user.email) : null;
+              const trialEndIso = subRecord?.trial_end_date || (user as any)?.trial_end || null;
+              const isPaidActive =
+                Boolean(
+                  subRecord?.is_unlocked === true &&
+                    (subRecord?.subscription_status === 'active' || subRecord?.status === 'active')
+                ) || (user as any)?.is_unlocked === true;
+              const isTrialEnded = Boolean(
+                isAuthenticated &&
+                  !isPaidActive &&
+                  trialEndIso &&
+                  Number.isFinite(new Date(trialEndIso).getTime()) &&
+                  new Date(trialEndIso).getTime() <= Date.now()
+              );
+              return (
+                <>
+                  <div
+                    className={`inline-block px-3.5 py-1 rounded-full text-xs font-mono font-bold uppercase mb-2 border ${
+                      isTrialEnded
+                        ? 'bg-rose-500/20 border-rose-400/40 text-rose-300'
+                        : 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                    }`}
+                  >
+                    {isTrialEnded ? 'TRIAL ENDED • R60/MONTH' : '7-DAY FREE TRIAL'}
+                  </div>
 
-            <h1 className="font-display font-black text-3xl sm:text-4xl text-white tracking-tight">
-              Start 2-Day Free Trial
-            </h1>
-            <p className="mt-2 text-xs sm:text-sm text-white/70 max-w-md mx-auto">
-              Enjoy 2 days free access to CAPS Study Guides, Grade 4 to University subjects, 4,000+ past papers, and AI Tutor. First R60 payment happens in 2 days. Cancel before 2 days for R0.
-            </p>
+                  <h1 className="font-display font-black text-3xl sm:text-4xl text-white tracking-tight">
+                    {isTrialEnded ? 'Your 7-Day Free Trial ended' : 'Start 7-Day Free Trial'}
+                  </h1>
+                  <p className="mt-2 text-xs sm:text-sm text-white/70 max-w-md mx-auto">
+                    {isTrialEnded
+                      ? 'Continue unlimited in your language for R60/month. Your account, progress, and quiz scores are saved.'
+                      : '7 days free, then R60/month. No card needed to start.'}
+                  </p>
+                </>
+              );
+            })()}
           </div>
 
           <div className="py-2 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-white/90 border-b border-white/10 pb-5">
             <div className="flex items-center gap-2">
               <Check className="w-4 h-4 text-[#007A4D] shrink-0" />
-              <span>Grade 12 Physics &amp; Life Sciences Study Guides</span>
+              <span>Unlimited lessons, past papers &amp; quizzes</span>
             </div>
             <div className="flex items-center gap-2">
               <Check className="w-4 h-4 text-[#007A4D] shrink-0" />
@@ -165,11 +207,11 @@ export const PaywallView: React.FC = () => {
             </div>
             <div className="flex items-center gap-2">
               <Check className="w-4 h-4 text-[#007A4D] shrink-0" />
-              <span>4,000+ DBE Past Papers &amp; Memos</span>
+              <span>School, TVET, University &amp; Trade</span>
             </div>
             <div className="flex items-center gap-2">
               <Check className="w-4 h-4 text-[#007A4D] shrink-0" />
-              <span>Instant AI Homework &amp; Memo Tutor</span>
+              <span>Explain in My Language &amp; AI Tutor</span>
             </div>
           </div>
 
@@ -190,7 +232,9 @@ export const PaywallView: React.FC = () => {
             <span>
               {loading
                 ? 'Connecting Paystack...'
-                : 'Start 2-Day Free Trial - Then R60/month'}
+                : isAuthenticated
+                ? 'Subscribe R60/month'
+                : 'Start 7-Day Free Trial'}
             </span>
             <ArrowRight className="w-4 h-4 text-black" />
           </button>
@@ -199,8 +243,8 @@ export const PaywallView: React.FC = () => {
 
           <p className="text-center text-xs text-white/60">
             {isAuthenticated
-              ? 'First payment is scheduled in 2 days. Cancel anytime before then and pay R0.'
-              : 'Create an account or log in first to activate your 2-day free trial.'}
+              ? 'Your account, progress, and quiz scores are saved. Cancel anytime.'
+              : 'No card needed to start. Cancel anytime.'}
           </p>
 
           <div className="pt-4 border-t border-white/10 text-center">

@@ -116,6 +116,21 @@ export const Footer: React.FC = () => {
             </a>
 
             <a
+              href="/about-the-founder"
+              onClick={(e) => {
+                e.preventDefault();
+                setCurrentTab('aboutFounder');
+                if (typeof window !== 'undefined') {
+                  window.history.pushState({}, '', '/about-the-founder');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }}
+              className="hover:text-[#fbbf24] text-slate-300 transition-colors cursor-pointer"
+            >
+              <span>About The Founder</span>
+            </a>
+
+            <a
               href="/pricing"
               onClick={(e) => {
                 e.preventDefault();

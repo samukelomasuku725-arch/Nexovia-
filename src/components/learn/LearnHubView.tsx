@@ -34,13 +34,15 @@ import { useTranslation } from '../../i18n/I18nContext';
 import { SchoolPathwayView } from '../pathways/SchoolPathwayView';
 import { TvetPathwayView } from '../pathways/TvetPathwayView';
 import { HigherEdPathwayView } from '../pathways/HigherEdPathwayView';
+import { TradeTrackDetailView } from './TradeTrackDetailView';
 
 export const LearnHubView: React.FC = () => {
-  const { setCurrentTab, tracks, openLesson, updateLearningContext } = useLearning();
+  const { setCurrentTab, tracks, openLesson, updateLearningContext, userProgress } = useLearning();
   const { t } = useTranslation();
 
-  // Active view: 'hub' (beginner selector) or deep pathway views ('school' | 'tvet' | 'higherEd')
-  const [activePathwayDetail, setActivePathwayDetail] = useState<'none' | 'school' | 'tvet' | 'higherEd'>('none');
+  // Active view: 'hub' (beginner selector) or deep pathway views ('school' | 'tvet' | 'higherEd' | 'trade')
+  const [activePathwayDetail, setActivePathwayDetail] = useState<'none' | 'school' | 'tvet' | 'higherEd' | 'trade'>('none');
+  const [selectedTradeTrackId, setSelectedTradeTrackId] = useState<string>('mechanical-fitting');
 
   const [selectedLevel, setSelectedLevel] = useState<'school' | 'tvet' | 'higherEd'>('school');
   const [selectedGrade, setSelectedGrade] = useState<string>('Grade 11');
@@ -200,6 +202,15 @@ export const LearnHubView: React.FC = () => {
         </div>
         <HigherEdPathwayView />
       </div>
+    );
+  }
+
+  if (activePathwayDetail === 'trade') {
+    return (
+      <TradeTrackDetailView
+        initialTrackId={selectedTradeTrackId}
+        onBack={() => setActivePathwayDetail('none')}
+      />
     );
   }
 
@@ -393,18 +404,19 @@ export const LearnHubView: React.FC = () => {
           </div>
         </section>
 
-        {/* 3. Deep Pathways Overview Cards */}
+        {/* 3. Clear Curriculum Sections in Order: School, TVET / University, Trade / Career Skills */}
+        {/* Section 1: School */}
         <section>
           <div className="mb-4">
             <h2 className="font-display text-lg sm:text-xl font-bold text-white">
-              Full Curriculum Frameworks
+              School
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Explore complete syllabus breakdowns for each education phase.
+              Grades 4–12 CAPS curriculum across Foundation, Intermediate, Senior, and FET phases.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* School Card */}
             <div className="bg-[#141417] border border-[#262626] rounded-3xl p-5 sm:p-6 shadow-md flex flex-col justify-between">
               <div>
@@ -436,7 +448,21 @@ export const LearnHubView: React.FC = () => {
                 </button>
               </div>
             </div>
+          </div>
+        </section>
 
+        {/* Section 2: TVET / University */}
+        <section>
+          <div className="mb-4">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-white">
+              TVET / University
+            </h2>
+            <p className="text-xs text-slate-400 mt-0.5">
+              NATED N1–N6, NC(V) Levels 2–4, and Higher Education faculties and modules.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* TVET Card */}
             <div className="bg-[#141417] border border-[#262626] rounded-3xl p-5 sm:p-6 shadow-md flex flex-col justify-between">
               <div>
@@ -452,12 +478,12 @@ export const LearnHubView: React.FC = () => {
                   TVET Colleges
                 </h3>
                 <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                  NATED Engineering & Business Studies (N1–N6) and NC(V) Levels 2–4 with practical assignments.
+                  NATED Engineering &amp; Business Studies (N1–N6) and NC(V) Levels 2–4 with practical assignments.
                 </p>
               </div>
 
               <div className="pt-5 mt-4 border-t border-[#262626] flex items-center justify-between">
-                <span className="text-xs text-[#FACC15] font-mono">N1–N6 & NC(V)</span>
+                <span className="text-xs text-[#FACC15] font-mono">N1–N6 &amp; NC(V)</span>
                 <button
                   type="button"
                   onClick={() => setActivePathwayDetail('tvet')}
@@ -489,7 +515,7 @@ export const LearnHubView: React.FC = () => {
               </div>
 
               <div className="pt-5 mt-4 border-t border-[#262626] flex items-center justify-between">
-                <span className="text-xs text-[#FACC15] font-mono">Faculties & Modules</span>
+                <span className="text-xs text-[#FACC15] font-mono">Faculties &amp; Modules</span>
                 <button
                   type="button"
                   onClick={() => setActivePathwayDetail('higherEd')}
@@ -500,6 +526,81 @@ export const LearnHubView: React.FC = () => {
                 </button>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Section 3: Trade / Career Skills */}
+        <section>
+          <div className="mb-4">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-white">
+              Trade / Career Skills
+            </h2>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Learn a trade, prepare for learnership and work
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            {tracks
+              .filter((track) => track.category === 'trade')
+              .map((track) => {
+                const tradeEmoji =
+                  track.id === 'mechanical-fitting'
+                    ? '🔧'
+                    : track.id === 'welding'
+                    ? '🔥'
+                    : track.id === 'boilermaker'
+                    ? '🏗️'
+                    : '🚗';
+
+                const allLessons = track.modules.flatMap((m) => m.lessons);
+                const completedCount = allLessons.filter((l) =>
+                  userProgress.completedLessonIds.includes(l.id)
+                ).length;
+
+                return (
+                  <div
+                    key={track.id}
+                    className="bg-[#141417] border border-[#262626] rounded-3xl p-5 sm:p-6 shadow-md flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="w-10 h-10 rounded-2xl bg-[#FACC15] text-black flex items-center justify-center font-bold shadow-xs text-xl">
+                          <span aria-hidden="true">{tradeEmoji}</span>
+                        </div>
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#FACC15]/20 text-[#FACC15] border border-[#FACC15]/40">
+                          {completedCount === allLessons.length && allLessons.length > 0
+                            ? 'Certified'
+                            : 'Learnership'}
+                        </span>
+                      </div>
+                      <h3 className="font-display text-base sm:text-lg font-bold text-white">
+                        {track.title}
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                        {track.tagline}
+                      </p>
+                    </div>
+
+                    <div className="pt-5 mt-4 border-t border-[#262626] flex items-center justify-between gap-2">
+                      <span className="text-xs text-[#FACC15] font-mono">
+                        {completedCount}/{allLessons.length} Lessons
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedTradeTrackId(track.id);
+                          setActivePathwayDetail('trade');
+                        }}
+                        className="px-3.5 py-2 bg-[#1E1E22] hover:bg-[#2A2A2E] text-white hover:text-[#FACC15] font-bold rounded-xl text-xs transition-colors flex items-center gap-1.5 min-h-[44px] cursor-pointer"
+                      >
+                        <span>{completedCount > 0 ? 'Continue' : 'Open Track'}</span>
+                        <ChevronRight className="w-3.5 h-3.5 text-[#FACC15]" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
           </div>
         </section>
       </main>

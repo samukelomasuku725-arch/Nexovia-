@@ -138,7 +138,7 @@ export default async function handler(req: any, res: any) {
           const endDate =
             planName === 'active' || planName === 'monthly'
               ? new Date(paidAtMs + 30 * 24 * 60 * 60 * 1000).toISOString()
-              : new Date(paidAtMs + 2 * 24 * 60 * 60 * 1000).toISOString();
+              : new Date(paidAtMs + 7 * 24 * 60 * 60 * 1000).toISOString();
 
           return res.status(200).json({
             success: true,

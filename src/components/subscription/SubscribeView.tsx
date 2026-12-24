@@ -4,9 +4,9 @@
  *
  * NEXOVIAN SUBSCRIBE VIEW (/subscribe)
  *
- * Protects Study Guide, AI Tutor, Scan & Understand, and Voice Docs:
- * - User must log in / create an account first.
- * - Starts a 2-Day Free Trial via POST /api/paystack/subscribe (R0 today, first R60 billing in 2 days).
+ * Protects Lessons, Quizzes, Study Guide, AI Tutor, Scan & Understand, and Voice Docs:
+ * - Logged-out users: Start 7-Day Free Trial (no card needed -> /signup).
+ * - Expired trial users: "Your 7-Day Free Trial ended" / "Continue unlimited in your language for R60/month" / [Subscribe R60/month].
  */
 
 import React, { useState } from 'react';
@@ -24,8 +24,8 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useLearning } from '../../context/LearningContext';
 import {
-  startTwoDayFreeTrialCheckout,
-  SUBSCRIPTION_PLAN_NAME
+  getCachedPaystackStatus,
+  startSevenDayFreeTrialCheckout
 } from '../../services/paystackService';
 import { supabase } from '../../supabase';
 import { WHATSAPP_REMIND_URL } from '../../services/antiAbuseService';
@@ -41,7 +41,32 @@ export const SubscribeView: React.FC<SubscribeViewProps> = ({ protectedFeature }
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleStartTrial = async () => {
+  const subRecord = user?.email ? getCachedPaystackStatus(user.email) : null;
+  const trialEndIso = subRecord?.trial_end_date || (user as any)?.trial_end || null;
+  const isPaidActive =
+    Boolean(
+      subRecord?.is_unlocked === true &&
+        (subRecord?.subscription_status === 'active' || subRecord?.status === 'active')
+    ) || (user as any)?.is_unlocked === true;
+  const isTrialEnded = Boolean(
+    isAuthenticated &&
+      !isPaidActive &&
+      trialEndIso &&
+      Number.isFinite(new Date(trialEndIso).getTime()) &&
+      new Date(trialEndIso).getTime() <= Date.now()
+  );
+
+  const handleAction = async () => {
+    if (!isAuthenticated) {
+      if (typeof window !== 'undefined') {
+        const nextPath = encodeURIComponent(window.location.pathname || '/home');
+        window.location.href = `/signup?next=${nextPath}`;
+      } else {
+        setCurrentTab('signup');
+      }
+      return;
+    }
+
     const {
       data: { user: authUser }
     } = await supabase.auth.getUser();
@@ -55,7 +80,7 @@ export const SubscribeView: React.FC<SubscribeViewProps> = ({ protectedFeature }
     setIsRedirecting(true);
     setErrorMsg(null);
     try {
-      const result = await startTwoDayFreeTrialCheckout({
+      const result = await startSevenDayFreeTrialCheckout({
         user: { id: authUser.id, email: authUser.email, name: user?.name },
         onRequireAuth: () => {
           if (typeof window !== 'undefined') {
@@ -82,9 +107,19 @@ export const SubscribeView: React.FC<SubscribeViewProps> = ({ protectedFeature }
 
         {/* Badge & Status Header */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-[#FFD400]/15 text-[#FFD400] border border-[#FFD400]/40 font-mono">
-            <Lock className="w-3.5 h-3.5 text-[#FFD400]" />
-            <span>2-Day Free Trial Required</span>
+          <div
+            className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider font-mono border ${
+              isTrialEnded
+                ? 'bg-rose-500/20 text-rose-300 border-rose-400/40'
+                : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+            }`}
+          >
+            {isTrialEnded ? (
+              <Lock className="w-3.5 h-3.5 text-rose-300" />
+            ) : (
+              <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
+            )}
+            <span>{isTrialEnded ? 'Trial Ended' : '7-DAY FREE TRIAL'}</span>
           </div>
 
           {isAuthenticated && (
@@ -103,7 +138,9 @@ export const SubscribeView: React.FC<SubscribeViewProps> = ({ protectedFeature }
           <div className="p-3.5 rounded-xl bg-[#061128] border border-[#FFD400]/40 text-amber-100 text-xs sm:text-sm font-medium flex items-center gap-2.5">
             <Sparkles className="w-4 h-4 text-[#FFD400] shrink-0" />
             <span>
-              To access <strong className="text-white font-bold">{protectedFeature}</strong>, activate your 2-day free trial (then R60/month). Cancel anytime before 2 days for R0.
+              {isAuthenticated
+                ? `Your account, progress, and quiz scores are saved. Subscribe to keep using ${protectedFeature}.`
+                : `Start your 7-Day Free Trial to unlock ${protectedFeature}. 7 days free, then R60/month. No card needed to start.`}
             </span>
           </div>
         )}
@@ -111,10 +148,14 @@ export const SubscribeView: React.FC<SubscribeViewProps> = ({ protectedFeature }
         {/* Main Title & Value Proposition */}
         <div className="text-center sm:text-left space-y-2">
           <h1 className="text-2xl sm:text-3xl font-black text-white font-display tracking-tight leading-tight">
-            Unlock Full Access with {SUBSCRIPTION_PLAN_NAME}
+            {isTrialEnded
+              ? 'Your 7-Day Free Trial ended'
+              : '7-Day Free Trial'}
           </h1>
           <p className="text-sm text-slate-200 leading-relaxed">
-            Full access to South Africa&apos;s leading AI educational platform calibrated for CAPS Grade 4 to 12, Study Guides, all 36 TVET N1–N6 subjects, and University courses in all 12 official languages.
+            {isTrialEnded
+              ? 'Continue unlimited in your language for R60/month. Your account, progress, and quiz scores are safely saved.'
+              : '7 days free, then R60/month. No card needed to start.'}
           </p>
         </div>
 
@@ -122,13 +163,15 @@ export const SubscribeView: React.FC<SubscribeViewProps> = ({ protectedFeature }
         <div className="p-5 sm:p-6 rounded-2xl bg-[#061128] border-2 border-[#FFD400]/50 shadow-inner flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="space-y-1 text-center sm:text-left">
             <span className="text-[11px] font-mono text-emerald-400 font-bold uppercase tracking-widest block">
-              2-Day Free Trial Included
+              One Price. Everyone Equal.
             </span>
             <div className="text-3xl sm:text-4xl font-black text-white font-display">
-              R60 <span className="text-base sm:text-lg font-medium text-slate-300">/ month after trial</span>
+              R60 <span className="text-base sm:text-lg font-medium text-slate-300">/ month</span>
             </div>
             <p className="text-xs text-slate-300">
-              First R60 payment scheduled in 2 days &bull; Cancel before 2 days for R0
+              {isAuthenticated
+                ? 'Continue unlimited in your language for R60/month'
+                : 'No card needed to start. Cancel anytime.'}
             </p>
           </div>
 
@@ -147,27 +190,27 @@ export const SubscribeView: React.FC<SubscribeViewProps> = ({ protectedFeature }
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-3 border-y border-[#1E3A6E] text-xs sm:text-sm text-slate-100">
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-[#FFD400] shrink-0" />
-            <span>Grade 12, 36 TVET &amp; 12 Degree Guides</span>
+            <span>Unlimited lessons, past papers &amp; quizzes</span>
           </div>
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-[#FFD400] shrink-0" />
-            <span>Socratic AI Tutor in all 12 SA Languages</span>
+            <span>Explanations in all 11 official languages</span>
           </div>
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-[#FFD400] shrink-0" />
-            <span>Scan &amp; Understand homework &amp; memos</span>
+            <span>School, TVET, University &amp; Trade tracks</span>
           </div>
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-[#FFD400] shrink-0" />
-            <span>Voice-to-Document academic notes</span>
+            <span>Explain in My Language &amp; AI Tutor</span>
           </div>
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-[#FFD400] shrink-0" />
-            <span>Official CAPS &amp; NSC Exam Memos</span>
+            <span>Progress &amp; quiz scores safely saved</span>
           </div>
           <div className="flex items-center gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-[#FFD400] shrink-0" />
-            <span>One-click cancellation in My Subscription</span>
+            <span>Cancel anytime in My Subscription</span>
           </div>
         </div>
 
@@ -182,7 +225,7 @@ export const SubscribeView: React.FC<SubscribeViewProps> = ({ protectedFeature }
         <div className="space-y-3 pt-1">
           <button
             type="button"
-            onClick={handleStartTrial}
+            onClick={handleAction}
             disabled={isRedirecting}
             className="w-full min-h-[56px] px-4 rounded-2xl bg-[#FFD400] hover:bg-yellow-400 text-black font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-[#FFD400]/20 transition-all active:scale-95 cursor-pointer disabled:opacity-60"
           >
@@ -190,7 +233,9 @@ export const SubscribeView: React.FC<SubscribeViewProps> = ({ protectedFeature }
             <span>
               {isRedirecting
                 ? 'Connecting Paystack...'
-                : 'Start 2-Day Free Trial - Then R60/month'}
+                : isAuthenticated
+                ? 'Subscribe R60/month'
+                : 'Start 7-Day Free Trial'}
             </span>
             <ArrowRight className="w-4 h-4 shrink-0" />
           </button>
@@ -199,7 +244,7 @@ export const SubscribeView: React.FC<SubscribeViewProps> = ({ protectedFeature }
 
           {!isAuthenticated && (
             <p className="text-center text-xs text-slate-400">
-              You will be asked to create an account or log in first before starting your 2-day free trial.
+              No card needed to start. Cancel anytime.
             </p>
           )}
         </div>

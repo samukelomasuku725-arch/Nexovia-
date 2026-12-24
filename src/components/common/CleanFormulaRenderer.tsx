@@ -5,12 +5,16 @@ interface CleanFormulaRendererProps {
   content: string;
   language?: string;
   className?: string;
+  textClassName?: string;
+  invertProse?: boolean;
 }
 
 export const CleanFormulaRenderer: React.FC<CleanFormulaRendererProps> = ({
   content,
   language = 'en',
-  className = ''
+  className = '',
+  textClassName = '',
+  invertProse = false
 }) => {
   if (!content) return null;
 
@@ -66,7 +70,11 @@ export const CleanFormulaRenderer: React.FC<CleanFormulaRendererProps> = ({
         return (
           <div
             key={idx}
-            className="prose dark:prose-invert max-w-none text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-sans text-slate-800 dark:text-slate-200"
+            className={
+              invertProse
+                ? `prose prose-invert max-w-none text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-sans text-white [&_strong]:text-white [&_b]:text-white [&_p]:text-white [&_h1]:text-white [&_h2]:text-white [&_h3]:text-white [&_h4]:text-white [&_li]:text-[#E5E7EB] [&_em]:text-[#E5E7EB] ${textClassName}`
+                : `prose dark:prose-invert max-w-none text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-sans ${textClassName || 'text-slate-800 dark:text-slate-200'}`
+            }
           >
             {block.content}
           </div>

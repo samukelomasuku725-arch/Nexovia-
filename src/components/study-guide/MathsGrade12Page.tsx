@@ -101,7 +101,7 @@ export const MathsGrade12Page: React.FC = () => {
             <div className="mt-5 p-4 rounded-2xl bg-[#071530] border border-[#FFD400]/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-2.5 text-sm text-slate-200">
                 <Lock className="w-4 h-4 text-[#FFD400] shrink-0" />
-                <span>Start 2-Day Free Trial to unlock all Mathematics chapters.</span>
+                <span>Start 7-Day Free Trial to unlock all Mathematics chapters.</span>
               </div>
               <button
                 type="button"
@@ -109,7 +109,7 @@ export const MathsGrade12Page: React.FC = () => {
                 className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#FFD400] hover:bg-yellow-400 text-black font-black text-sm whitespace-nowrap cursor-pointer shadow-md"
               >
                 <Sparkles className="w-4 h-4 shrink-0" />
-                <span>Start 2-Day Free Trial to unlock</span>
+                <span>Start 7-Day Free Trial to unlock</span>
               </button>
             </div>
           )}
@@ -149,7 +149,7 @@ export const MathsGrade12Page: React.FC = () => {
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300">
                           <Lock className="w-3 h-3" />
-                          <span>Start 2-Day Free Trial to unlock</span>
+                          <span>Start 7-Day Free Trial to unlock</span>
                         </span>
                       )}
                     </div>

@@ -52,7 +52,7 @@ Language: ${selectedLanguage || language}
 Student Question:
 ${promptQuestion}
 
-Respond helpfully in ${selectedLanguage || language} with clear step-by-step logic, encouraging tone, and Socratic guidance.`;
+Respond helpfully in ${selectedLanguage || language} with clear step-by-step logic, encouraging tone, and Socratic guidance. If the subject or question involves Trade / Career Skills (Mechanical Fitting, Welding, Boilermaker, Motor / Diesel Mechanic), explain clearly in ${selectedLanguage || language} while ALWAYS keeping core English trade terms intact (e.g., PPE, Vernier Caliper, Micrometer, Torque Wrench, Fillet Weld, TDC, Common Rail, SWL).`;
 
     const candidateModels = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash'];
     let response: any = null;

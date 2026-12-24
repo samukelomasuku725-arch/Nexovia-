@@ -25,6 +25,7 @@ import { AdaptiveDashboardView } from './components/adaptive/AdaptiveDashboardVi
 import { AssessmentHubView } from './components/assessment/AssessmentHubView';
 import { StudentMasteryDashboardView } from './components/dashboard/StudentMasteryDashboardView';
 import { LearnHubView } from './components/learn/LearnHubView';
+import { TradeTrackDetailView } from './components/learn/TradeTrackDetailView';
 import { MyProgressHubView } from './components/progress/MyProgressHubView';
 import { AcademicVoiceView } from './components/academic/AcademicVoiceView';
 import { AdminQuestionBankView } from './components/admin/AdminQuestionBankView';
@@ -46,6 +47,7 @@ import { RefundPolicyPage } from './components/legal/RefundPolicyPage';
 import { PrivacyPolicyPage } from './components/legal/PrivacyPolicyPage';
 import { ContactPage } from './components/legal/ContactPage';
 import { AboutPage } from './components/legal/AboutPage';
+import { AboutFounderPage } from './components/legal/AboutFounderPage';
 import { StudyGuideHubPage } from './components/study-guide/StudyGuideHubPage';
 import { PhysicsGrade12Page } from './components/study-guide/PhysicsGrade12Page';
 import { LifeSciencesGrade12Page } from './components/study-guide/LifeSciencesGrade12Page';
@@ -153,9 +155,14 @@ const MainLayout: React.FC = () => {
     return <PublicLandingView />;
   }
 
-  // 1b. Route /papers: Past Papers & Memos preview + 2-Day Free Trial CTA
+  // 1b. Route /papers: Past Papers & Memos preview + 7-Day Free Trial CTA
   if (currentTab === 'papers') {
     return <PastPapersView />;
+  }
+
+  // 1b2. Route /about-the-founder: Standalone editorial founder page + Knowledge Panel schema
+  if (currentTab === 'aboutFounder') {
+    return <AboutFounderPage />;
   }
 
   // 1c. Route /admin/payments & /admin/codes
@@ -188,7 +195,7 @@ const MainLayout: React.FC = () => {
     return <CreateAccountScreen initialMode="signup" />;
   }
 
-  // 4. Route /paywall: 2-Day Free Trial screen (if already logged in & active, effect redirects to home)
+  // 4. Route /paywall: 7-Day Free Trial screen (if already logged in & active, effect redirects to home)
   if (currentTab === 'paywall') {
     if (isAuthenticated && isUserActive(user)) {
       return null;
@@ -196,7 +203,7 @@ const MainLayout: React.FC = () => {
     return <PaywallView />;
   }
 
-  // 5. Route /trial: 2-Day Free Trial landing page
+  // 5. Route /trial: 7-Day Free Trial landing page
   if (currentTab === 'trial') {
     return <TrialLandingView />;
   }
@@ -213,7 +220,7 @@ const MainLayout: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-to-b from-[#061128] via-[#0A1F44] to-[#050D1E] text-[#F8FAFC] transition-colors pb-16 md:pb-0 w-full max-w-[100vw] overflow-x-hidden">
-      {/* 2-Day Free Trial / Subscription Notification */}
+      {/* 7-Day Free Trial / Subscription Notification */}
       <SubscriptionBanner />
 
       {/* 3-Zone Top Navigation Bar */}
@@ -616,6 +623,19 @@ const MainLayout: React.FC = () => {
 
         {/* Dedicated Education Pathway & Learning Hub Views */}
         {currentTab === 'learn' && <LearnHubView />}
+        {currentTab === 'trade' && <TradeTrackDetailView onBack={() => setCurrentTab('learn')} />}
+        {currentTab === 'tradeMechanicalFitting' && (
+          <TradeTrackDetailView initialTrackId="mechanical-fitting" onBack={() => setCurrentTab('learn')} />
+        )}
+        {currentTab === 'tradeWelding' && (
+          <TradeTrackDetailView initialTrackId="welding" onBack={() => setCurrentTab('learn')} />
+        )}
+        {currentTab === 'tradeBoilermaker' && (
+          <TradeTrackDetailView initialTrackId="boilermaker" onBack={() => setCurrentTab('learn')} />
+        )}
+        {currentTab === 'tradeMotorDiesel' && (
+          <TradeTrackDetailView initialTrackId="motor-diesel-mechanic" onBack={() => setCurrentTab('learn')} />
+        )}
         {currentTab === 'progress' && <MyProgressHubView />}
         {currentTab === 'school' && <SchoolPathwayView />}
         {currentTab === 'tvet' && <TvetPathwayView />}
@@ -625,7 +645,7 @@ const MainLayout: React.FC = () => {
         {currentTab === 'tutor' && (isAuthenticated && isUserActive(user) ? <AITutorView /> : <SubscribeView protectedFeature="AI Tutor" />)}
         {currentTab === 'scan' && (isAuthenticated && isUserActive(user) ? <ScanAndLearnView /> : <SubscribeView protectedFeature="Scan & Understand" />)}
         {currentTab === 'tracks' && <TrackCatalog />}
-        {currentTab === 'practice' && <FlashcardPractice />}
+        {currentTab === 'practice' && (isAuthenticated && !isUserActive(user) ? <SubscribeView protectedFeature="Quizzes & Practice" /> : <FlashcardPractice />)}
         {currentTab === 'saved' && <SavedLearningArea />}
         {currentTab === 'profile' && <UserProfileView />}
         {currentTab === 'adaptive' && <AdaptiveDashboardView />}

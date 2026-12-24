@@ -132,7 +132,7 @@ export async function POST(req: Request): Promise<Response> {
         // Sync profiles (`is_unlocked: true`, `subscription_status: 'active'`)
         try {
           const trialEnd =
-            data?.metadata?.start_date || new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
+            data?.metadata?.start_date || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
           const { error: profErr } = await supabase
             .from('profiles')
             .upsert(

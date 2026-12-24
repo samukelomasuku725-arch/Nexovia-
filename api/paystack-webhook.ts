@@ -86,7 +86,7 @@ async function syncProfile(record: any): Promise<void> {
   const trialEnd =
     record.next_payment_date ||
     record.trial_end_date ||
-    new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
+    new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
   try {
     const { data: existingProfile } = await supabase
@@ -226,14 +226,14 @@ export default async function handler(req: any, res: any) {
       const customerEmail = (data?.customer?.email || data?.metadata?.email || data?.email || '').trim().toLowerCase();
       const reference = data?.reference || `PAY_${Date.now()}`;
       const userId = data?.metadata?.user_id;
-      const isTrialInit = data?.metadata?.type === 'two_day_trial';
+      const isTrialInit = data?.metadata?.type === 'seven_day_trial' || data?.metadata?.type === 'two_day_trial';
       const customerCode = data?.customer?.customer_code || null;
       const authorizationCode = data?.authorization?.authorization_code || null;
 
       if (customerEmail) {
         const records = readRecords();
         let found = records.find((r) => r.email?.toLowerCase() === customerEmail);
-        const startDateIso = data?.metadata?.start_date || new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000).toISOString();
+        const startDateIso = data?.metadata?.start_date || new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
         let subscriptionCode = found?.paystack_subscription_code || null;
         let emailToken = found?.paystack_email_token || null;
@@ -330,7 +330,7 @@ export default async function handler(req: any, res: any) {
           if (found.subscription_status === 'none') {
             found.subscription_status = 'trial';
             found.trial_start_date = found.trial_start_date || nowIso;
-            found.trial_end_date = nextPaymentDate || new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000).toISOString();
+            found.trial_end_date = nextPaymentDate || new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
           }
           found.updated_at = nowIso;
           writeRecords(records);

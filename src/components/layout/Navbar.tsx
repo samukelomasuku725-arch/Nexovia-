@@ -96,7 +96,15 @@ export const Navbar: React.FC = () => {
           <button
             onClick={() => setCurrentTab('learn')}
             className={`flex items-center gap-1.5 transition-colors hover:text-white py-1 whitespace-nowrap ${
-              currentTab === 'learn' || currentTab === 'school' || currentTab === 'tvet' || currentTab === 'higherEd'
+              currentTab === 'learn' ||
+              currentTab === 'school' ||
+              currentTab === 'tvet' ||
+              currentTab === 'higherEd' ||
+              currentTab === 'trade' ||
+              currentTab === 'tradeMechanicalFitting' ||
+              currentTab === 'tradeWelding' ||
+              currentTab === 'tradeBoilermaker' ||
+              currentTab === 'tradeMotorDiesel'
                 ? 'text-[#FACC15] font-bold border-b-2 border-[#FACC15] shadow-[0_4px_12px_-4px_rgba(250,204,21,0.5)]'
                 : ''
             }`}
@@ -441,7 +449,7 @@ export const Navbar: React.FC = () => {
                 }}
                 className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-black bg-[#FFD400] hover:bg-yellow-400 rounded-lg transition-all shadow-sm cursor-pointer"
               >
-                <span>Start 2-Day Free Trial</span>
+                <span>Start 7-Day Free Trial</span>
               </button>
             </div>
           )}

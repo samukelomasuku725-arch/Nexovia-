@@ -8,7 +8,7 @@
  * - Filter by Grade (Grade 4 to University) + Subject
  * - Shows 3 real past paper previews
  * - Questions 1 & 2: 100% FREE with full step-by-step memo in all 11 SA languages
- * - Question 3 onwards: Blurred + Locked + Button "Start 2-Day Free Trial - Then R60/month"
+ * - Question 3 onwards: Blurred + Locked + Button "Start 7-Day Free Trial"
  * - If user has active subscription (hasFullAccess), all questions are unlocked!
  */
 
@@ -457,7 +457,7 @@ export const PastPapersView: React.FC = () => {
                 className="px-4 py-2 rounded-full bg-[#FFB612] hover:bg-yellow-400 text-black font-black text-xs sm:text-sm shadow-md transition-all flex items-center gap-1.5 cursor-pointer transform hover:scale-105"
               >
                 <CreditCard className="w-4 h-4" />
-                <span>Start 2-Day Free Trial - Then R60/month</span>
+                <span>Start 7-Day Free Trial</span>
               </button>
             )}
           </div>
@@ -666,25 +666,25 @@ export const PastPapersView: React.FC = () => {
               <div className="p-6 rounded-3xl bg-[#0A1F44] border-2 border-[#007A4D] shadow-2xl space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-mono font-bold uppercase text-[#FFB612]">
-                    2-DAY FREE TRIAL
+                    7-DAY FREE TRIAL
                   </span>
                   <span className="text-2xl font-black text-white">R0 Today</span>
                 </div>
                 <p className="text-xs text-white/80 leading-relaxed">
-                  Unlock full step-by-step memos for all 4,000+ past exam papers and CAPS Study Guides. First R60/month billing starts in 2 days. Cancel before 2 days for R0.
+                  Unlock full step-by-step memos for all 4,000+ past exam papers and CAPS Study Guides. 7 days free, then R60/month. No card needed to start.
                 </p>
                 <div className="space-y-2 text-xs text-white/90">
                   <div className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-[#007A4D]" />
-                    <span>2 Days Full Free Trial</span>
+                    <span>7-Day Free Trial</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-[#007A4D]" />
-                    <span>All 12 Official SA Languages</span>
+                    <span>All 11 SA Languages</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Check className="w-3.5 h-3.5 text-[#007A4D]" />
-                    <span>Cancel anytime before 2 days = R0</span>
+                    <span>No card needed to start. Cancel anytime.</span>
                   </div>
                 </div>
 
@@ -694,7 +694,7 @@ export const PastPapersView: React.FC = () => {
                     className="w-full py-3.5 px-4 rounded-2xl bg-[#FFB612] hover:bg-yellow-400 text-black font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg cursor-pointer"
                   >
                     <CreditCard className="w-4 h-4" />
-                    <span>Start 2-Day Free Trial - Then R60/month</span>
+                    <span>Start 7-Day Free Trial</span>
                   </button>
                 </div>
               </div>
@@ -901,7 +901,7 @@ export const PastPapersView: React.FC = () => {
                               Locked Question Memo
                             </h4>
                             <p className="text-xs text-white/70 max-w-sm mb-4 leading-relaxed">
-                              First 2 questions are 100% free. Start your 2-day free trial to unlock all questions and step-by-step memos (then R60/month).
+                              First 2 questions are 100% free. 7 days free, then R60/month. No card needed to start.
                             </p>
 
                             <button
@@ -909,7 +909,7 @@ export const PastPapersView: React.FC = () => {
                               className="px-5 py-3 rounded-xl bg-[#FFB612] hover:bg-yellow-400 text-black font-black text-xs sm:text-sm flex items-center gap-2 shadow-lg cursor-pointer transform hover:scale-105"
                             >
                               <CreditCard className="w-4 h-4" />
-                              <span>Start 2-Day Free Trial - Then R60/month</span>
+                              <span>Start 7-Day Free Trial</span>
                             </button>
                           </div>
                         </div>
@@ -1221,7 +1221,7 @@ export const PastPapersView: React.FC = () => {
                             Locked Question Memo
                           </h4>
                           <p className="text-xs text-white/70 max-w-sm mb-4 leading-relaxed">
-                            First 2 questions are 100% free. Start your 2-day free trial to unlock all questions and step-by-step memos (then R60/month).
+                            First 2 questions are 100% free. 7 days free, then R60/month. No card needed to start.
                           </p>
 
                           <button
@@ -1233,7 +1233,7 @@ export const PastPapersView: React.FC = () => {
                             className="px-5 py-3 rounded-xl bg-[#FFB612] hover:bg-yellow-400 text-black font-black text-xs sm:text-sm flex items-center gap-2 shadow-lg cursor-pointer transform hover:scale-105"
                           >
                             <CreditCard className="w-4 h-4" />
-                            <span>Start 2-Day Free Trial - Then R60/month</span>
+                            <span>Start 7-Day Free Trial</span>
                           </button>
                         </div>
                       </div>

@@ -492,6 +492,47 @@ Bala leswi: $x^2 - 7x + 10 = 0$
     }
   };
 
+  // Sync Trade / Lesson context & auto-run "Explain this lesson in my language" prompt if triggered from a lesson
+  useEffect(() => {
+    if (learningContext?.gradeOrProgramme === 'Trade / Career Skills') {
+      setSelectedGrade('Trade / Career Skills');
+      try {
+        localStorage.setItem('nexovian_grade', 'Trade / Career Skills');
+      } catch {
+        // Ignore storage errors
+      }
+      if (learningContext.subject) {
+        setSelectedSubject(learningContext.subject);
+        try {
+          localStorage.setItem('nexovian_subject', learningContext.subject);
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    }
+
+    if (learningContext?.language && learningContext.language !== selectedLang) {
+      setSelectedLang(learningContext.language);
+    }
+
+    try {
+      const pendingPrompt = sessionStorage.getItem('nexovian_pending_tutor_prompt');
+      if (pendingPrompt) {
+        sessionStorage.removeItem('nexovian_pending_tutor_prompt');
+        const targetLang = (learningContext?.language || selectedLang) as SALanguageCode;
+        setTutorErrorBanner(null);
+        setLastQuery(pendingPrompt);
+        shouldScrollOnMessageRef.current = true;
+        sendMessageToTutor(pendingPrompt, 'explain', targetLang).catch((e: any) => {
+          console.warn('Tutor pending lesson prompt error:', e);
+          setTutorErrorBanner(e?.message || 'Could not load response. Tap to Retry.');
+        });
+      }
+    } catch {
+      // Ignore sessionStorage errors
+    }
+  }, [learningContext?.gradeOrProgramme, learningContext?.subject, learningContext?.topic, learningContext?.language]);
+
   const handleLaunchPracticeQuiz = async () => {
     setIsGeneratingQuiz(true);
     try {
@@ -817,7 +858,7 @@ Bala leswi: $x^2 - 7x + 10 = 0$
                 className={`max-w-[85%] sm:max-w-[80%] rounded-2xl px-5 py-4 transition-all shadow-md ${
                   isUser
                     ? 'bg-[#fbbf24] text-black font-semibold rounded-br-xs shadow-[0_0_20px_rgba(251,191,36,0.25)]'
-                    : 'bg-[#1a1a1a] text-slate-100 border border-[#2e2e32] rounded-bl-xs'
+                    : 'bg-[#1a1a1a] text-white border border-[#2e2e32] rounded-bl-xs'
                 }`}
               >
                 {!isUser && (
@@ -829,12 +870,16 @@ Bala leswi: $x^2 - 7x + 10 = 0$
                   </div>
                 )}
 
-                <div className="text-sm sm:text-base leading-relaxed break-words">
-                  <CleanFormulaRenderer content={msg.content} />
+                <div className={`text-sm sm:text-base leading-relaxed break-words ${!isUser ? 'text-white' : ''}`}>
+                  <CleanFormulaRenderer
+                    content={msg.content}
+                    invertProse={!isUser}
+                    textClassName={!isUser ? 'text-[#FFFFFF]' : undefined}
+                  />
                 </div>
 
                 {!isUser && (
-                  <div className="mt-3 pt-2 border-t border-[#2e2e32] flex items-center justify-between text-[10px] text-slate-400 font-mono">
+                  <div className="mt-3 pt-2 border-t border-[#2e2e32] flex items-center justify-between text-[10px] text-[#E5E7EB] font-mono">
                     <span className="flex items-center gap-1.5">
                       <ShieldCheck className="w-3.5 h-3.5 text-[#fbbf24] shrink-0" />
                       <span>{msg.disclaimer || 'Controlled native-verified vocabulary'}</span>

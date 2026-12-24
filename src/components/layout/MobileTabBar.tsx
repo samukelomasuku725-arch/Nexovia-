@@ -21,7 +21,7 @@ export const MobileTabBar: React.FC = () => {
       id: 'learn' as const,
       label: 'Learn',
       icon: BookOpen,
-      isActive: currentTab === 'learn' || currentTab === 'school' || currentTab === 'tvet' || currentTab === 'higherEd',
+      isActive: currentTab === 'learn' || currentTab === 'school' || currentTab === 'tvet' || currentTab === 'higherEd' || currentTab === 'trade' || currentTab === 'tradeMechanicalFitting' || currentTab === 'tradeWelding' || currentTab === 'tradeBoilermaker' || currentTab === 'tradeMotorDiesel',
       action: () => setCurrentTab('learn')
     },
     {

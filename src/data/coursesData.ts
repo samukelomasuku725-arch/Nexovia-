@@ -1,6 +1,7 @@
 import { Track } from '../types';
+import { TRADE_TRACKS } from './tradeCoursesData';
 
-export const TRACKS: Track[] = [
+const EXISTING_TRACKS: Track[] = [
   {
     id: 'fullstack-mastery',
     title: 'Full-Stack Modern Engineering',
@@ -790,3 +791,5 @@ export function ArticleMeta({ author, date, duration }: MetaProps) {
     ]
   }
 ];
+
+export const TRACKS: Track[] = [...EXISTING_TRACKS, ...TRADE_TRACKS];

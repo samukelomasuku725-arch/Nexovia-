@@ -38,7 +38,7 @@ import { isTtsSupportedForLanguage } from '../services/voice/languageCapabilitie
 import { learnerStrugglesService } from '../services/struggles/learnerStrugglesService';
 import { findNcvMultilingualSeoPage } from '../data/ncvMultilingualSeoPages';
 
-export type AppTab = 'landing' | 'login' | 'signup' | 'calculator' | 'home' | 'dashboard' | 'explore' | 'learn' | 'school' | 'tvet' | 'higherEd' | 'tracks' | 'tutor' | 'scan' | 'practice' | 'saved' | 'profile' | 'adaptive' | 'assessments' | 'academicVoice' | 'progress' | 'adminBank' | 'about' | 'smartNotes' | 'myStruggles' | 'success' | 'cancel' | 'trial' | 'paywall' | 'subscribe' | 'mySubscription' | 'papers' | 'adminPayments' | 'unlock' | 'adminCodes' | 'terms' | 'refundPolicy' | 'privacyPolicy' | 'contact' | 'studyGuide' | 'studyGuidePhysics' | 'studyGuideLifeSciences' | 'studyGuideMathsLiteracy' | 'studyGuideMaths' | 'studyGuideTvet' | 'studyGuideDegree' | 'studyGuideNcv' | 'studyGuideExamTips' | 'studyGuideChapter' | 'studyGuideMultilingualSeo' | 'electricalXitsonga' | 'textbooksLibrary' | 'ncvOfficeAdminTextbook' | 'electricalTextbook' | 'ncvTourismTextbook' | 'ncvItTextbook' | 'ncvFinanceTextbook' | 'ncvEconomicEnvironmentTextbook' | 'ncvMarketingTextbook';
+export type AppTab = 'landing' | 'login' | 'signup' | 'calculator' | 'home' | 'dashboard' | 'explore' | 'learn' | 'school' | 'tvet' | 'higherEd' | 'trade' | 'tradeMechanicalFitting' | 'tradeWelding' | 'tradeBoilermaker' | 'tradeMotorDiesel' | 'tracks' | 'tutor' | 'scan' | 'practice' | 'saved' | 'profile' | 'adaptive' | 'assessments' | 'academicVoice' | 'progress' | 'adminBank' | 'about' | 'aboutFounder' | 'smartNotes' | 'myStruggles' | 'success' | 'cancel' | 'trial' | 'paywall' | 'subscribe' | 'mySubscription' | 'papers' | 'adminPayments' | 'unlock' | 'adminCodes' | 'terms' | 'refundPolicy' | 'privacyPolicy' | 'contact' | 'studyGuide' | 'studyGuidePhysics' | 'studyGuideLifeSciences' | 'studyGuideMathsLiteracy' | 'studyGuideMaths' | 'studyGuideTvet' | 'studyGuideDegree' | 'studyGuideNcv' | 'studyGuideExamTips' | 'studyGuideChapter' | 'studyGuideMultilingualSeo' | 'electricalXitsonga' | 'textbooksLibrary' | 'ncvOfficeAdminTextbook' | 'electricalTextbook' | 'ncvTourismTextbook' | 'ncvItTextbook' | 'ncvFinanceTextbook' | 'ncvEconomicEnvironmentTextbook' | 'ncvMarketingTextbook';
 
 export interface GeminiStatusInfo {
   checked: boolean;
@@ -254,6 +254,11 @@ export const pathToTab = (cleanPath: string, search = ''): AppTab => {
   if (cleanPath === '/login') return 'login';
   if (cleanPath === '/trial' || cleanPath === '/pricing') return 'trial';
   if (cleanPath === '/learn') return 'learn';
+  if (cleanPath === '/trade' || cleanPath === '/learn/trade') return 'trade';
+  if (cleanPath === '/trade/mechanical-fitting') return 'tradeMechanicalFitting';
+  if (cleanPath === '/trade/welding') return 'tradeWelding';
+  if (cleanPath === '/trade/boilermaker') return 'tradeBoilermaker';
+  if (cleanPath === '/trade/motor-diesel-mechanic') return 'tradeMotorDiesel';
   if (cleanPath === '/calculator' || cleanPath === '/calc') return 'calculator';
   if (cleanPath === '/papers') return 'papers';
   if (cleanPath === '/paywall') return 'paywall';
@@ -269,6 +274,7 @@ export const pathToTab = (cleanPath: string, search = ''): AppTab => {
   if (cleanPath === '/my-struggles' || cleanPath === '/struggles') return 'myStruggles';
   if (cleanPath === '/admin' || cleanPath === '/admin/bank') return 'adminBank';
   if (cleanPath === '/about') return 'about';
+  if (cleanPath === '/about-the-founder' || cleanPath === '/founder') return 'aboutFounder';
   if (cleanPath === '/terms') return 'terms';
   if (cleanPath === '/refund-policy' || cleanPath === '/refund') return 'refundPolicy';
   if (cleanPath === '/privacy-policy' || cleanPath === '/privacy') return 'privacyPolicy';
@@ -304,6 +310,11 @@ export const tabToPath = (tab: AppTab): string => {
     case 'login': return '/login';
     case 'trial': return '/trial';
     case 'learn': return '/learn';
+    case 'trade': return '/trade';
+    case 'tradeMechanicalFitting': return '/trade/mechanical-fitting';
+    case 'tradeWelding': return '/trade/welding';
+    case 'tradeBoilermaker': return '/trade/boilermaker';
+    case 'tradeMotorDiesel': return '/trade/motor-diesel-mechanic';
     case 'calculator': return '/calculator';
     case 'papers': return '/papers';
     case 'paywall': return '/paywall';
@@ -319,6 +330,7 @@ export const tabToPath = (tab: AppTab): string => {
     case 'myStruggles': return '/my-struggles';
     case 'adminBank': return '/admin';
     case 'about': return '/about';
+    case 'aboutFounder': return '/about-the-founder';
     case 'terms': return '/terms';
     case 'refundPolicy': return '/refund-policy';
     case 'privacyPolicy': return '/privacy-policy';

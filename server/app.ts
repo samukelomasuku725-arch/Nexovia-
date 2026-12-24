@@ -1200,7 +1200,7 @@ app.post('/api/subscription/register-trial', async (req: Request, res: Response)
 });
 
 // ==========================================
-// PAYSTACK 2-DAY FREE TRIAL & SUBSCRIPTION INTEGRATION
+// PAYSTACK 7-DAY FREE TRIAL & SUBSCRIPTION INTEGRATION
 // Uses process.env.PAYSTACK_SECRET_KEY and process.env.PAYSTACK_PLAN_CODE only
 // ==========================================
 app.post(['/api/paystack/subscribe', '/api/paystack/initialize'], async (req: Request, res: Response) => {
@@ -1209,7 +1209,7 @@ app.post(['/api/paystack/subscribe', '/api/paystack/initialize'], async (req: Re
     if (!authedUser || !authedUser.email || !authedUser.id) {
       return res.status(401).json({
         success: false,
-        error: 'Authentication required. Please log in or create an account before starting your 2-day free trial.'
+        error: 'Authentication required. Please log in or create an account before starting your 7-Day Free Trial.'
       });
     }
 
@@ -1219,7 +1219,7 @@ app.post(['/api/paystack/subscribe', '/api/paystack/initialize'], async (req: Re
     if (!finalEmail || !finalEmail.includes('@') || !finalUserId) {
       return res.status(401).json({
         success: false,
-        error: 'Verified account email and user ID are required before starting your 2-day free trial.'
+        error: 'Verified account email and user ID are required before starting your 7-Day Free Trial.'
       });
     }
 
@@ -1234,7 +1234,7 @@ app.post(['/api/paystack/subscribe', '/api/paystack/initialize'], async (req: Re
     }
 
     const { callbackUrl } = req.body || {};
-    const trialEnd = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    const trialEnd = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     const startDate = trialEnd.toISOString();
     const reference = `NEX_TRIAL_${finalUserId}_${Date.now()}`;
     const originHeader = req.headers.origin || (req.headers.host ? `https://${req.headers.host}` : '');
@@ -1263,12 +1263,12 @@ app.post(['/api/paystack/subscribe', '/api/paystack/initialize'], async (req: Re
       },
       body: JSON.stringify({
         email: finalEmail,
-        amount: 100, // R1.00 card/bank authorization hold; first R60 billing starts in 2 days
+        amount: 100, // R1.00 card/bank authorization hold; first R60 billing starts in 7 days
         currency: 'ZAR',
         reference,
         callback_url: finalCallback,
         metadata: {
-          type: 'two_day_trial',
+          type: 'seven_day_trial',
           user_id: finalUserId,
           email: finalEmail,
           plan_code: planCode,
@@ -1343,7 +1343,7 @@ app.post('/api/paystack-webhook', async (req: Request, res: Response) => {
         ).trim();
         const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
         const trialEnd =
-          data?.metadata?.start_date || new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
+          data?.metadata?.start_date || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
         if (supabaseUrl && serviceKey) {
           const adminClient = createClient(supabaseUrl, serviceKey, {
@@ -1506,8 +1506,8 @@ app.all(['/api/paystack/verify', '/api/paystack/verify/:ref'], async (req: Reque
     const customerCode = txData.customer?.customer_code || null;
     const authorizationCode = txData.authorization?.authorization_code || null;
     const metadata = txData.metadata || {};
-    const isTrialInit = metadata.type === 'two_day_trial';
-    const startDateIso = metadata.start_date || new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
+    const isTrialInit = metadata.type === 'seven_day_trial' || metadata.type === 'two_day_trial';
+    const startDateIso = metadata.start_date || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
     let subscriptionCode: string | null = null;
     let emailToken: string | null = null;
@@ -1647,7 +1647,7 @@ app.post('/api/paystack/cancel', async (req: Request, res: Response) => {
       status: 'cancelled',
       charged_amount: 'R0',
       message: wasInTrial
-        ? 'Your 2-day free trial subscription has been cancelled. R0 will be charged.'
+        ? 'Your 7-Day Free Trial subscription has been cancelled. R0 will be charged.'
         : 'Your monthly subscription has been cancelled. You will not be billed again.',
       record: updated
     });

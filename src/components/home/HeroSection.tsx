@@ -230,7 +230,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onScrollToFinder }) =>
                 </a>
               </div>
 
-              {/* 2-Day Free Trial / Subscription CTA */}
+              {/* 7-Day Free Trial / Subscription CTA */}
               <div className="mt-6 p-4 sm:p-5 rounded-2xl bg-slate-950/70 border border-slate-800/90 shadow-xl max-w-xl">
                 {hasActiveSubscription ? (
                   <button
@@ -249,7 +249,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onScrollToFinder }) =>
                     className="w-full py-3.5 px-5 rounded-xl bg-[#FFB612] hover:bg-yellow-400 text-black font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg transition-transform active:scale-98 cursor-pointer"
                   >
                     <Sparkles className="w-5 h-5" />
-                    <span>Start 2-Day Free Trial - Then R60/month</span>
+                    <span>Start 7-Day Free Trial</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 )}

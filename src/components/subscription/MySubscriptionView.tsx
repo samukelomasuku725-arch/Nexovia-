@@ -4,7 +4,7 @@
  *
  * NEXOVIAN — MY SUBSCRIPTION VIEW (/my-subscription)
  * Displays:
- * - Subscription Status (2-Day Free Trial / Active / Cancelled / Expired / None)
+ * - Subscription Status (7-Day Free Trial / Active / Cancelled / Expired / None)
  * - Trial ends on [date]
  * - Next payment R60 on [date] (or R0 if cancelled before trial ends)
  * - Cancel Subscription button
@@ -70,7 +70,7 @@ export const MySubscriptionView: React.FC = () => {
         return;
       }
       setLoading(true);
-      const fresh = await syncSubscriptionStatus(user.email, user.id);
+      const fresh = await syncSubscriptionStatus(user.email, user.id, user.createdAt);
       if (active) {
         setSubState(fresh);
         setLoading(false);
@@ -97,7 +97,7 @@ export const MySubscriptionView: React.FC = () => {
     try {
       const res = await cancelUserSubscription(user.email, user.id);
       if (res.success) {
-        const refreshed = await syncSubscriptionStatus(user.email, user.id);
+        const refreshed = await syncSubscriptionStatus(user.email, user.id, user.createdAt);
         setSubState(refreshed);
         setConfirmingCancel(false);
         setFeedback({ type: 'success', text: res.message });
@@ -148,7 +148,7 @@ export const MySubscriptionView: React.FC = () => {
   const isExpired = status === 'expired';
 
   const statusLabel = isTrial
-    ? 'Active (2-Day Free Trial)'
+    ? 'Active (7-Day Free Trial)'
     : isActive
     ? 'Active (R60/month)'
     : isCancelled
@@ -172,7 +172,7 @@ export const MySubscriptionView: React.FC = () => {
           <ShieldCheck className="w-12 h-12 text-[#FFD400] mx-auto" />
           <h1 className="text-2xl font-black font-display">My Subscription</h1>
           <p className="text-sm text-slate-300">
-            Please log in or create an account to manage your Nexovian 2-Day Free Trial and monthly subscription.
+            Please log in or create an account to manage your Nexovian 7-Day Free Trial and monthly subscription.
           </p>
           <button
             onClick={() => setCurrentTab('login')}
@@ -291,7 +291,7 @@ export const MySubscriptionView: React.FC = () => {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-400">Free Trial Policy</span>
-                  <span className="font-semibold text-emerald-400">2 Days Free &bull; Cancel before trial ends for R0</span>
+                  <span className="font-semibold text-emerald-400">7 Days Free &bull; No card needed to start &bull; Cancel anytime</span>
                 </div>
                 {hasConfirmedAccess && subState?.subscription_code && (
                   <div className="flex items-center justify-between">
@@ -317,7 +317,7 @@ export const MySubscriptionView: React.FC = () => {
                     <div className="p-4 rounded-2xl bg-rose-950/70 border border-rose-500/50 space-y-3">
                       <p className="text-xs text-rose-100 leading-relaxed font-medium">
                         {isTrial
-                          ? 'Are you sure you want to cancel your 2-day free trial? You will be charged R0 and your subscription will stop immediately.'
+                          ? 'Are you sure you want to cancel your 7-Day Free Trial? You will be charged R0 and your subscription will stop immediately.'
                           : 'Are you sure you want to cancel your R60/month subscription? You will not be billed again.'}
                       </p>
                       <div className="flex flex-col sm:flex-row gap-2.5">
@@ -359,12 +359,12 @@ export const MySubscriptionView: React.FC = () => {
                     <span>
                       {startingTrial
                         ? 'Connecting to Paystack...'
-                        : 'Start 2-Day Free Trial - Then R60/month'}
+                        : 'Subscribe R60/month'}
                     </span>
                   </button>
                   <TestOneRandButton />
                   <p className="text-[11px] text-center text-slate-400">
-                    First charge of R60 is scheduled in 2 days. Cancel anytime before 2 days and pay R0.
+                    Continue unlimited in your language for R60/month. Cancel anytime.
                   </p>
                 </div>
               )}

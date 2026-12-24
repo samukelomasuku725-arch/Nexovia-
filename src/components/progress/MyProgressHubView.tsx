@@ -36,9 +36,11 @@ import { ProgressTrendsView } from '../dashboard/ProgressTrendsView';
 
 export const MyProgressHubView: React.FC = () => {
   const {
+    tracks,
     userProgress,
     adaptiveProfile,
     setCurrentTab,
+    setActiveTrackId,
     openLesson
   } = useLearning();
   const { user } = useAuth();
@@ -317,6 +319,70 @@ export const MyProgressHubView: React.FC = () => {
                 >
                   Open Voice-to-Document Library
                 </button>
+              </div>
+            </div>
+            {/* Trade & Track Certificates */}
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                    <Award className="w-4 h-4 text-amber-500" />
+                    <span>Trade &amp; Track Certificates</span>
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Complete all 8 lessons in a Trade track to unlock your Completion Certificate.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {tracks
+                  .filter((tr) => tr.category === 'trade')
+                  .map((tr) => {
+                    const allLessons = tr.modules.flatMap((m) => m.lessons);
+                    const doneCount = allLessons.filter((l) =>
+                      userProgress.completedLessonIds.includes(l.id)
+                    ).length;
+                    const isComplete = allLessons.length > 0 && doneCount === allLessons.length;
+                    const pct = allLessons.length > 0 ? Math.round((doneCount / allLessons.length) * 100) : 0;
+
+                    return (
+                      <div
+                        key={tr.id}
+                        className={`p-4 rounded-2xl border flex items-center justify-between gap-3 ${
+                          isComplete
+                            ? 'border-amber-400 bg-amber-50/40 dark:bg-amber-950/20'
+                            : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+                            {tr.title}
+                          </div>
+                          <div className="text-[11px] font-mono text-slate-500 mt-0.5">
+                            {doneCount}/{allLessons.length} lessons · {pct}%
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveTrackId(tr.id);
+                            if (tr.id === 'mechanical-fitting') setCurrentTab('tradeMechanicalFitting');
+                            else if (tr.id === 'welding') setCurrentTab('tradeWelding');
+                            else if (tr.id === 'boilermaker') setCurrentTab('tradeBoilermaker');
+                            else if (tr.id === 'motor-diesel-mechanic') setCurrentTab('tradeMotorDiesel');
+                          }}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 cursor-pointer ${
+                            isComplete
+                              ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                              : 'bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700'
+                          }`}
+                        >
+                          {isComplete ? 'View Certificate' : 'Open Track'}
+                        </button>
+                      </div>
+                    );
+                  })}
               </div>
             </div>
           </div>

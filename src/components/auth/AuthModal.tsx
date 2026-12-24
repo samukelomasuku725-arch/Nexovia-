@@ -3,7 +3,7 @@ import { X, Lock, Mail, User, GraduationCap, Globe, Key, ShieldCheck, AlertCircl
 import { useAuth } from '../../context/AuthContext';
 import { EDUCATION_SYSTEM, SA_OFFICIAL_LANGUAGES } from '../../data/educationData';
 import { APP_CONFIG } from '../../config/brand';
-import { PENDING_TRIAL_STORAGE_KEY, startTwoDayFreeTrialCheckout } from '../../services/paystackService';
+import { PENDING_TRIAL_STORAGE_KEY } from '../../services/paystackService';
 
 export const AuthModal: React.FC = () => {
   const {
@@ -64,12 +64,8 @@ export const AuthModal: React.FC = () => {
         }
       }
 
-      if (typeof window !== 'undefined' && sessionStorage.getItem(PENDING_TRIAL_STORAGE_KEY) === 'true') {
-        const trialRes = await startTwoDayFreeTrialCheckout({ user: authedUser });
-        if (!trialRes.success && trialRes.error) {
-          setError(trialRes.error);
-          return;
-        }
+      if (typeof window !== 'undefined') {
+        sessionStorage.removeItem(PENDING_TRIAL_STORAGE_KEY);
       }
     } catch (err: any) {
       setError(err.message || 'Authentication failed. Please check your credentials.');

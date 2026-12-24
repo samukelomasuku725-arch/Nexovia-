@@ -2,7 +2,7 @@
  * Vercel Serverless Function: /api/paystack/verify
  *
  * Verifies a Paystack transaction reference after redirect from Paystack checkout,
- * creates the Paystack subscription starting in 2 days (start_date = NOW + 2 days)
+ * creates the Paystack subscription starting in 7 days (start_date = NOW + 7 days)
  * using PAYSTACK_PLAN_CODE, and marks the user's status as 'trial' (or 'active').
  */
 
@@ -113,10 +113,10 @@ export default async function handler(req: any, res: any) {
     const customerCode = txData.customer?.customer_code || null;
     const authorizationCode = txData.authorization?.authorization_code || null;
     const metadata = txData.metadata || {};
-    const isTrialInit = metadata.type === 'two_day_trial';
+    const isTrialInit = metadata.type === 'seven_day_trial' || metadata.type === 'two_day_trial';
 
     const now = new Date();
-    const startDateIso = metadata.start_date || new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000).toISOString();
+    const startDateIso = metadata.start_date || new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
     const records = readRecords();
     let existing = records.find((r) => r.email && r.email.toLowerCase() === verifiedEmail);
@@ -124,7 +124,7 @@ export default async function handler(req: any, res: any) {
     let subscriptionCode: string | null = existing?.paystack_subscription_code || null;
     let emailToken: string | null = existing?.paystack_email_token || null;
 
-    // Create delayed Paystack subscription starting in 2 days if not already created
+    // Create delayed Paystack subscription starting in 7 days if not already created
     if (isTrialInit && planCode && customerCode && (!subscriptionCode || existing?.subscription_status !== 'trial')) {
       try {
         const subPayload: any = {

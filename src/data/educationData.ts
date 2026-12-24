@@ -652,6 +652,69 @@ export const TVET_SUBJECTS: SubjectDemo[] = [
   }
 ];
 
+export const TRADE_DEMO_SUBJECTS: SubjectDemo[] = [
+  {
+    id: 'trade_fitting',
+    name: 'Mechanical Fitting',
+    category: 'Trade / Career Skills',
+    topics: [
+      'Safety and PPE in Workshop',
+      'Hand Tools: Spanners, Files, Hacksaw',
+      'Measuring: Steel Rule, Vernier Caliper, Micrometer',
+      'Engineering Drawing and Reading Sizes',
+      'Marking Off, Drilling and Tapping Thread',
+      'Bearings, Belts, Pulleys and Gears',
+      'Hydraulics and Pneumatics Basics',
+      'Apprentice Interview and Workshop Test Questions'
+    ]
+  },
+  {
+    id: 'trade_welding',
+    name: 'Welding',
+    category: 'Trade / Career Skills',
+    topics: [
+      'Safety, PPE and Welding Hazards',
+      'Arc Welding Basics',
+      'MIG Welding Basics',
+      'TIG Welding Basics',
+      'Welding Positions and Joints',
+      'Reading Welding Symbols and Drawings',
+      'Cutting, Grinding and Preparation',
+      'Welding Defects and Practical Test Questions'
+    ]
+  },
+  {
+    id: 'trade_boilermaker',
+    name: 'Boilermaker',
+    category: 'Trade / Career Skills',
+    topics: [
+      'Safety and PPE for Plate Work',
+      'Hand and Power Tools',
+      'Measuring and Marking Off Plate',
+      'Cutting, Bending and Rolling',
+      'Structural Steel Basics',
+      'Pipe Fitting Basics',
+      'Reading Boilermaker Drawings',
+      'Practical Test and Interview Questions'
+    ]
+  },
+  {
+    id: 'trade_motor_diesel',
+    name: 'Motor / Diesel Mechanic',
+    category: 'Trade / Career Skills',
+    topics: [
+      'Safety and Workshop Tools',
+      'Petrol vs Diesel Engine Basics',
+      'Engine Parts and How Engine Works',
+      'Servicing: Oil, Filters, Plugs, Coolant',
+      'Brakes and Suspension',
+      'Cooling and Fuel System',
+      'Fault Finding Basics',
+      'Bakkie Service Checks and Interview Questions'
+    ]
+  }
+];
+
 /**
  * Returns available subjects based on level string.
  * Supports:
@@ -701,6 +764,11 @@ export function getSubjectsForLevel(level: string): SubjectDemo[] {
     lower.includes('primary')
   ) {
     return GRADES_4_TO_7_SUBJECTS;
+  }
+
+  // Trade / Career Skills
+  if (lower.includes('trade')) {
+    return TRADE_DEMO_SUBJECTS;
   }
 
   // TVET legacy fallback

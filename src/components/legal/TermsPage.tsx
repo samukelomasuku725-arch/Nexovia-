@@ -51,7 +51,7 @@ export const TermsPage: React.FC = () => {
 
           <div className="text-left bg-gray-50 p-4 rounded-xl space-y-2.5 text-xs sm:text-sm border border-gray-100">
             <p>
-              <strong className="text-gray-900">1. Subscription:</strong> 2-day free trial, then R60/month. Cancel anytime.
+              <strong className="text-gray-900">1. Subscription:</strong> 7-Day Free Trial, then R60/month. No card needed to start. Cancel anytime.
             </p>
             <p>
               <strong className="text-gray-900">2. Use:</strong> Personal learning only.

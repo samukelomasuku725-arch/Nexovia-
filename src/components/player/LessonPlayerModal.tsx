@@ -13,7 +13,11 @@ import {
   Code2,
   Check,
   AlertCircle,
-  Share2
+  Share2,
+  Wrench,
+  ShieldAlert,
+  Languages,
+  ClipboardCheck
 } from 'lucide-react';
 import { useLearning } from '../../context/LearningContext';
 import { InteractivePlayground } from '../sandbox/InteractivePlayground';
@@ -24,9 +28,12 @@ import { cleanFormulaString } from '../../utils/formulaCleaner';
 import { smartNotesService } from '../../services/notes/smartNotesService';
 import { learnerStrugglesService } from '../../services/struggles/learnerStrugglesService';
 import { useAuth } from '../../context/AuthContext';
+import { isUserActive, startSevenDayFreeTrialCheckout } from '../../services/paystackService';
+import { Lock } from 'lucide-react';
 
 export const LessonPlayerModal: React.FC = () => {
   const {
+    tracks,
     activeLesson,
     activeTrack,
     closeLesson,
@@ -40,14 +47,16 @@ export const LessonPlayerModal: React.FC = () => {
     playNarration,
     stopNarration,
     setSpeechRate,
-    activeLearningLanguage
+    activeLearningLanguage,
+    updateLearningContext,
+    setCurrentTab
   } = useLearning();
 
   const [activeTab, setActiveTab] = useState<'lesson' | 'notes'>('lesson');
   const [noteContent, setNoteContent] = useState('');
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const [quizScore, setQuizScore] = useState<number | null>(null);
   const [exercisePassed, setExercisePassed] = useState(false);
   const [showCelebration, setShowCelebration] = useState(false);
@@ -78,13 +87,92 @@ export const LessonPlayerModal: React.FC = () => {
     }
   }, [activeLesson?.id]);
 
+  const lessonTrack = useMemo(
+    () => (activeLesson ? tracks.find((t) => t.id === activeLesson.trackId) || activeTrack : activeTrack),
+    [tracks, activeLesson?.trackId, activeTrack]
+  );
+
   if (!activeLesson) return null;
+
+  const isTrialExpiredLocked = isAuthenticated && !isUserActive(user);
+  if (isTrialExpiredLocked) {
+    return (
+      <div
+        className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+        role="dialog"
+        aria-modal="true"
+      >
+        <div className="w-full max-w-md bg-[#0D1E42] border-2 border-[#FFD400]/60 rounded-3xl p-6 sm:p-8 text-center shadow-2xl relative space-y-5 text-white">
+          <button
+            type="button"
+            onClick={closeLesson}
+            aria-label="Close"
+            className="absolute top-4 right-4 p-2 rounded-full text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <div className="w-14 h-14 rounded-2xl bg-[#FFD400]/15 border border-[#FFD400]/40 text-[#FFD400] flex items-center justify-center mx-auto">
+            <Lock className="w-7 h-7" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-2xl font-black font-display text-white">
+              Your 7-Day Free Trial ended
+            </h2>
+            <p className="text-sm text-slate-200 leading-relaxed">
+              Continue unlimited in your language for R60/month. Your account, progress, and quiz scores are safely saved.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={async () => {
+              await startSevenDayFreeTrialCheckout({ user: user || undefined });
+            }}
+            className="w-full py-3.5 px-5 rounded-2xl bg-[#FFD400] hover:bg-yellow-400 text-black font-black text-sm sm:text-base shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span>Subscribe R60/month</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={closeLesson}
+            className="text-xs font-semibold text-slate-300 hover:text-white underline cursor-pointer"
+          >
+            Back to lessons
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const isCompleted = userProgress.completedLessonIds.includes(activeLesson.id);
   const isBookmarked = userProgress.bookmarkedLessonIds.includes(activeLesson.id);
 
+  const handleExplainInMyLanguage = () => {
+    const langLabel = activeLearningLanguage === 'en' ? 'English' : activeLearningLanguage;
+    const termsList = activeLesson.tradeTerms?.map((t) => t.term).join(', ') || '';
+    const prompt = `Explain the ${lessonTrack.title} lesson "${activeLesson.title}" in my language (${langLabel}). Keep key English trade terms in English (${termsList || 'standard workshop terms'}) and explain their meaning simply for an apprentice.`;
+    try {
+      localStorage.setItem('nexovian_grade', 'Trade / Career Skills');
+      localStorage.setItem('nexovian_subject', lessonTrack.title);
+      sessionStorage.setItem('nexovian_pending_tutor_prompt', prompt);
+    } catch {
+      // Ignore storage failures
+    }
+    updateLearningContext({
+      educationLevel: 'Trade / Career Skills',
+      gradeOrProgramme: 'Trade / Career Skills',
+      subject: lessonTrack.title,
+      topic: activeLesson.title,
+      lesson: activeLesson.title,
+      language: activeLearningLanguage,
+      mode: 'explain'
+    });
+    closeLesson();
+    setCurrentTab('tutor');
+  };
+
   // Find next and previous lessons
-  const allLessons = activeTrack.modules.flatMap((m) => m.lessons);
+  const allLessons = lessonTrack.modules.flatMap((m) => m.lessons);
   const currentIndex = allLessons.findIndex((l) => l.id === activeLesson.id);
   const prevLesson = currentIndex > 0 ? allLessons[currentIndex - 1] : null;
   const nextLesson = currentIndex < allLessons.length - 1 ? allLessons[currentIndex + 1] : null;
@@ -104,7 +192,7 @@ export const LessonPlayerModal: React.FC = () => {
   // Note saving
   const handleNoteChange = (text: string) => {
     setNoteContent(text);
-    saveNote(activeLesson.id, activeLesson.title, activeTrack.title, text);
+    saveNote(activeLesson.id, activeLesson.title, lessonTrack.title, text);
   };
 
   // Auto-generate Smart Note v2 with AI
@@ -117,7 +205,7 @@ export const LessonPlayerModal: React.FC = () => {
       await smartNotesService.generateSmartNote({
         content: fullText,
         title: activeLesson.title,
-        subject: activeTrack.title || 'General',
+        subject: lessonTrack.title || 'General',
         topic: activeLesson.subtitle || activeLesson.title,
         userId: user?.id
       });
@@ -131,9 +219,9 @@ export const LessonPlayerModal: React.FC = () => {
     }
   };
 
-  // Quiz submission
+  // Quiz option selection: lock question immediately upon tap so instant feedback & explanation show cleanly
   const handleOptionSelect = (questionId: string, optionIdx: number) => {
-    if (quizSubmitted) return;
+    if (quizSubmitted || selectedAnswers[questionId] !== undefined) return;
     setSelectedAnswers((prev) => ({ ...prev, [questionId]: optionIdx }));
   };
 
@@ -155,7 +243,7 @@ export const LessonPlayerModal: React.FC = () => {
     if (scorePct < 60) {
       learnerStrugglesService.recordTopicFailure({
         userId: user?.id,
-        subject: activeTrack.title || 'General',
+        subject: lessonTrack.title || 'General',
         topic: activeLesson.title,
         grade: 'Curriculum'
       }).catch((err) => console.warn('[LearnerStruggles] Failed recording quiz struggle:', err));
@@ -196,7 +284,7 @@ export const LessonPlayerModal: React.FC = () => {
             </button>
             <div className="truncate">
               <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                <span className="truncate">{activeTrack.title}</span>
+                <span className="truncate">{lessonTrack.title}</span>
                 <span aria-hidden="true">·</span>
                 <span>{activeLesson.readTime}</span>
               </div>
@@ -297,10 +385,10 @@ export const LessonPlayerModal: React.FC = () => {
         </div>
 
         {/* Main Content Area (Split Grid on Desktop, Tabbed on Mobile) */}
-        <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12">
+        <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 min-w-0">
           {/* Main Article & Interactive Deck (8 cols on desktop) */}
           <div
-            className={`p-5 sm:p-8 lg:col-span-8 overflow-y-auto ${
+            className={`p-4 sm:p-8 lg:col-span-8 min-w-0 overflow-y-auto overflow-x-hidden ${
               activeTab === 'notes' ? 'hidden sm:block' : 'block'
             }`}
           >
@@ -331,7 +419,63 @@ export const LessonPlayerModal: React.FC = () => {
                   ))}
                 </ul>
               </div>
+
+              {lessonTrack.category === 'trade' && (
+                <div className="mt-4 pt-4 border-t border-amber-500/20 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] text-slate-300">
+                    Need help in your home language while keeping English trade terms?
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleExplainInMyLanguage}
+                    className="px-3.5 py-2 rounded-xl bg-[#FACC15] hover:bg-yellow-400 text-black font-black text-xs flex items-center gap-1.5 cursor-pointer shadow-xs transition-all active:scale-95"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-black" />
+                    <span>Explain this lesson in my language</span>
+                  </button>
+                </div>
+              )}
             </div>
+
+            {/* Safety Warning Box */}
+            {activeLesson.safetyWarning && (
+              <div className="mb-6 bg-rose-950/35 border border-rose-500/45 rounded-2xl p-4 sm:p-5 shadow-md flex items-start gap-3">
+                <div className="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center shrink-0 mt-0.5">
+                  <ShieldAlert className="w-5 h-5 text-rose-400" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-300 block">
+                    Safety Warning
+                  </span>
+                  <p className="text-xs sm:text-sm text-rose-100 mt-1 leading-relaxed">
+                    {activeLesson.safetyWarning}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Tools Needed Box */}
+            {activeLesson.toolsNeeded && activeLesson.toolsNeeded.length > 0 && (
+              <div className="mb-8 bg-[#141417] border border-[#FACC15]/30 rounded-2xl p-5 shadow-md">
+                <div className="flex items-center gap-2 mb-3">
+                  <Wrench className="w-4 h-4 text-[#FACC15]" />
+                  <h3 className="font-display text-base font-bold text-white">
+                    Tools Needed
+                  </h3>
+                </div>
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {activeLesson.toolsNeeded.map((tool, tIdx) => (
+                    <li
+                      key={tIdx}
+                      className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#18181B] border border-[#262626] text-xs sm:text-sm text-slate-200"
+                    >
+                      <Check className="w-3.5 h-3.5 text-[#FACC15] shrink-0" />
+                      <span>{tool}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {/* Editorial Content Sections */}
             <div className="space-y-8">
@@ -344,16 +488,45 @@ export const LessonPlayerModal: React.FC = () => {
                     <CleanFormulaRenderer content={section.body} />
                   </div>
 
+                  {/* Individual Q&A Cards (e.g. Top 5 Interview Questions) */}
+                  {section.qaCards && section.qaCards.length > 0 && (
+                    <div className="space-y-3 my-3">
+                      {section.qaCards.map((qa, qaIdx) => (
+                        <div
+                          key={qaIdx}
+                          className="rounded-2xl bg-[#141417] border border-[#262626] p-4 sm:p-5 shadow-sm space-y-2.5"
+                        >
+                          <div className="flex items-start gap-2.5">
+                            <span className="px-2 py-0.5 rounded-md bg-[#FACC15] text-black font-mono font-black text-xs shrink-0 mt-0.5">
+                              {qa.label || `Q${qaIdx + 1}`}
+                            </span>
+                            <h4 className="text-sm sm:text-base font-bold text-white leading-snug break-words">
+                              {qa.question}
+                            </h4>
+                          </div>
+                          <div className="pt-2 border-t border-[#262626]">
+                            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#FACC15] block mb-1">
+                              Answer
+                            </span>
+                            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed break-words">
+                              {qa.answer}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   {/* Code block if present */}
                   {section.codeBlock && (
-                    <div className="bg-slate-950 rounded-xl overflow-hidden border border-slate-800 shadow-md my-4">
+                    <div className="w-full max-w-full bg-slate-950 rounded-xl overflow-hidden border border-slate-800 shadow-md my-4">
                       {section.codeBlock.filename && (
-                        <div className="px-4 py-2 bg-slate-900 border-b border-slate-800 text-[11px] font-mono text-slate-400">
+                        <div className="px-4 py-2 bg-slate-900 border-b border-slate-800 text-[11px] font-mono text-slate-400 break-all">
                           {section.codeBlock.filename}
                         </div>
                       )}
-                      <pre className="p-4 text-xs sm:text-sm font-mono text-slate-200 overflow-x-auto leading-relaxed">
-                        <code>{section.codeBlock.code}</code>
+                      <pre className="p-4 text-xs sm:text-sm font-mono text-slate-200 whitespace-pre-wrap break-words leading-relaxed">
+                        <code className="whitespace-pre-wrap break-words">{section.codeBlock.code}</code>
                       </pre>
                     </div>
                   )}
@@ -374,6 +547,150 @@ export const LessonPlayerModal: React.FC = () => {
                 </div>
               ))}
             </div>
+
+            {/* Workshop Technical Diagram / Visual Reference */}
+            {activeLesson.diagramPlaceholder && (
+              <div className="mt-8 bg-[#141417] border border-[#FACC15]/35 rounded-2xl p-5 shadow-md">
+                <div className="flex items-start justify-between gap-3 mb-3">
+                  <div>
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#FACC15] block">
+                      Workshop Diagram &amp; Visual Guide
+                    </span>
+                    <h4 className="font-display text-base font-bold text-white mt-0.5">
+                      {activeLesson.diagramPlaceholder.title}
+                    </h4>
+                    {activeLesson.diagramPlaceholder.subtitle && (
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        {activeLesson.diagramPlaceholder.subtitle}
+                      </p>
+                    )}
+                  </div>
+                  <div className="w-9 h-9 rounded-xl bg-[#FACC15]/15 border border-[#FACC15]/30 flex items-center justify-center shrink-0">
+                    <Wrench className="w-4 h-4 text-[#FACC15]" />
+                  </div>
+                </div>
+                {activeLesson.diagramPlaceholder.labels && activeLesson.diagramPlaceholder.labels.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
+                    {activeLesson.diagramPlaceholder.labels.map((label, lIdx) => (
+                      <div
+                        key={lIdx}
+                        className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#18181B] border border-[#262626] text-xs text-slate-200"
+                      >
+                        <span className="w-5 h-5 rounded-md bg-[#FACC15] text-black font-mono font-black text-[10px] flex items-center justify-center shrink-0">
+                          {lIdx + 1}
+                        </span>
+                        <span>{label}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Key English Trade Terms + Home Language Explanations */}
+            {activeLesson.tradeTerms && activeLesson.tradeTerms.length > 0 && (
+              <div className="mt-8 bg-[#141417] border border-[#262626] rounded-2xl p-5 shadow-md space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Languages className="w-4 h-4 text-[#FACC15]" />
+                    <h3 className="font-display text-base sm:text-lg font-bold text-white">
+                      Key Trade Terms (English + Home Language)
+                    </h3>
+                  </div>
+                  {lessonTrack.category === 'trade' && (
+                    <button
+                      type="button"
+                      onClick={handleExplainInMyLanguage}
+                      className="px-3 py-1.5 rounded-xl bg-[#FACC15] hover:bg-yellow-400 text-black font-black text-[11px] flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Sparkles className="w-3 h-3 text-black" />
+                      <span>Explain this lesson in my language</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="space-y-2.5">
+                  {activeLesson.tradeTerms.map((item, tIdx) => {
+                    const homeText =
+                      activeLearningLanguage !== 'en'
+                        ? item.homeExplanations?.[activeLearningLanguage]
+                        : undefined;
+                    return (
+                      <div
+                        key={tIdx}
+                        className="p-3.5 rounded-xl bg-[#18181B] border border-[#262626] space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-xs sm:text-sm font-black text-[#FACC15]">
+                            {item.term}
+                          </span>
+                          <span className="text-[10px] font-mono text-slate-400 uppercase">
+                            English Term Kept
+                          </span>
+                        </div>
+                        <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                          {item.englishExplanation}
+                        </p>
+                        {homeText && (
+                          <p className="text-xs text-[#FACC15]/95 bg-[#FACC15]/10 border border-[#FACC15]/25 rounded-lg px-2.5 py-1.5 leading-relaxed">
+                            <strong className="uppercase font-mono text-[10px] mr-1.5">
+                              [{activeLearningLanguage}]:
+                            </strong>
+                            {homeText}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Practical Workshop Task */}
+            {activeLesson.practicalTask && (
+              <div className="mt-8 bg-[#141417] border border-emerald-500/35 rounded-2xl p-5 shadow-md space-y-3">
+                <div className="flex items-center gap-2">
+                  <ClipboardCheck className="w-5 h-5 text-emerald-400" />
+                  <div>
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-400 block">
+                      Practical Task
+                    </span>
+                    <h3 className="font-display text-base sm:text-lg font-bold text-white">
+                      {activeLesson.practicalTask.title}
+                    </h3>
+                  </div>
+                </div>
+
+                <ol className="space-y-2">
+                  {activeLesson.practicalTask.steps.map((step, sIdx) => (
+                    <li
+                      key={sIdx}
+                      className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-200 bg-[#18181B] border border-[#262626] rounded-xl p-3"
+                    >
+                      <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">
+                        {sIdx + 1}
+                      </span>
+                      <span>{step}</span>
+                    </li>
+                  ))}
+                </ol>
+
+                {activeLesson.practicalTask.safetyCheck && (
+                  <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 text-xs text-amber-200">
+                    <ShieldAlert className="w-4 h-4 text-[#FACC15] shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="text-[#FACC15]">Safety Check: </strong>
+                      {activeLesson.practicalTask.safetyCheck}
+                    </div>
+                  </div>
+                )}
+
+                <div className="text-xs text-emerald-300 bg-emerald-950/30 border border-emerald-500/25 rounded-xl px-3 py-2">
+                  <strong>Expected Outcome: </strong>
+                  {activeLesson.practicalTask.expectedOutcome}
+                </div>
+              </div>
+            )}
 
             {/* Interactive Sandbox Playground */}
             {activeLesson.exercise && (
@@ -417,6 +734,8 @@ export const LessonPlayerModal: React.FC = () => {
                 <div className="space-y-6">
                   {localizedQuiz.map((q, qIdx) => {
                     const chosen = selectedAnswers[q.id];
+                    const isAnswered = chosen !== undefined;
+                    const isLocked = isAnswered || quizSubmitted;
                     const isRight = chosen === q.correctIndex;
 
                     return (
@@ -424,53 +743,63 @@ export const LessonPlayerModal: React.FC = () => {
                         key={q.id}
                         className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-5"
                       >
-                        <h4 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">
+                        <h4 className="text-sm font-semibold text-slate-900 dark:text-white mb-3 break-words">
                           {qIdx + 1}. {cleanFormulaString(q.question)}
                         </h4>
 
                         <div className="space-y-2">
                           {q.options.map((opt: string, optIdx: number) => {
-                            let optionStyles = 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-amber-400';
-                            if (quizSubmitted) {
+                            let optionStyles = 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-amber-400 cursor-pointer';
+                            if (isLocked) {
                               if (optIdx === q.correctIndex) {
-                                optionStyles = 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-800 dark:text-emerald-300 font-semibold';
+                                optionStyles = 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-500 text-emerald-800 dark:text-emerald-200 font-semibold cursor-default';
                               } else if (chosen === optIdx && !isRight) {
-                                optionStyles = 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 text-rose-800 dark:text-rose-300';
+                                optionStyles = 'bg-rose-50 dark:bg-rose-950/50 border-rose-500 text-rose-800 dark:text-rose-200 font-semibold cursor-default';
                               } else {
-                                optionStyles = 'opacity-50 border-slate-200 dark:border-slate-800 text-slate-500';
+                                optionStyles = 'opacity-50 border-slate-200 dark:border-slate-800 text-slate-500 cursor-default';
                               }
-                            } else if (chosen === optIdx) {
-                              optionStyles = 'bg-amber-50 dark:bg-amber-950/40 border-amber-500 text-slate-900 dark:text-white font-semibold';
                             }
 
                             return (
                               <button
                                 key={optIdx}
+                                type="button"
                                 onClick={() => handleOptionSelect(q.id, optIdx)}
-                                disabled={quizSubmitted}
+                                disabled={isLocked}
                                 className={`w-full text-left p-3 rounded-lg border text-xs sm:text-sm transition-all flex items-start gap-2.5 ${optionStyles}`}
                               >
                                 <span className="w-5 h-5 rounded-full border border-current flex items-center justify-center text-[10px] shrink-0 font-mono">
                                   {String.fromCharCode(65 + optIdx)}
                                 </span>
-                                <span>{cleanFormulaString(opt)}</span>
+                                <span className="break-words">{cleanFormulaString(opt)}</span>
                               </button>
                             );
                           })}
                         </div>
 
-                        {quizSubmitted && (
+                        {isLocked && (
                           <>
-                            <div className="mt-3 p-3 bg-white dark:bg-slate-800 rounded-lg text-xs leading-relaxed text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                              <strong className="text-amber-600 dark:text-amber-400 block mb-1">
-                                {uiStrings.explanationPrefix || 'Explanation: '}
-                              </strong>
+                            <div
+                              className={`mt-3 p-3 rounded-lg text-xs leading-relaxed border ${
+                                isRight
+                                  ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200'
+                                  : 'bg-rose-50 dark:bg-rose-950/35 border-rose-300 dark:border-rose-700 text-rose-900 dark:text-rose-200'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1">
+                                <strong className={isRight ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}>
+                                  {isRight ? '✓ Correct' : '✗ Wrong'} · {uiStrings.explanationPrefix || 'Explanation: '}
+                                </strong>
+                                <span className="text-[10px] font-mono uppercase opacity-80">Locked</span>
+                              </div>
                               <CleanFormulaRenderer content={q.explanation} />
                             </div>
-                            <AnswerFeedbackWidget
-                              question={q.question}
-                              answer={q.explanation || q.options[q.correctIndex] || ''}
-                            />
+                            {quizSubmitted && (
+                              <AnswerFeedbackWidget
+                                question={q.question}
+                                answer={q.explanation || q.options[q.correctIndex] || ''}
+                              />
+                            )}
                           </>
                         )}
                       </div>
@@ -479,24 +808,27 @@ export const LessonPlayerModal: React.FC = () => {
 
                   {!quizSubmitted ? (
                     <button
+                      type="button"
                       onClick={handleSubmitQuiz}
                       disabled={Object.keys(selectedAnswers).length < activeLesson.quiz.length}
-                      className="w-full py-3 bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-slate-950 font-bold rounded-xl text-sm transition-transform active:scale-98 shadow-sm"
+                      className="w-full py-3 bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-slate-950 font-bold rounded-xl text-sm transition-transform active:scale-98 shadow-sm cursor-pointer"
                     >
                       {uiStrings.submitAnswer || 'Submit Quiz & Verify Answers'}
                     </button>
                   ) : (
-                    <div className="p-4 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-center justify-between">
+                    <div className="p-4 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-xl flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 text-sm font-semibold">
-                        <CheckCircle2 className="w-5 h-5 text-emerald-600" />
-                        <span>Quiz completed! Score recorded in progress profile.</span>
+                        <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                        <span>Quiz completed! Score: {quizScore}% recorded in progress profile.</span>
                       </div>
                       <button
+                        type="button"
                         onClick={() => {
                           setQuizSubmitted(false);
                           setSelectedAnswers({});
+                          setQuizScore(null);
                         }}
-                        className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+                        className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline shrink-0 cursor-pointer"
                       >
                         {uiStrings.tryAgain || 'Retry'}
                       </button>
@@ -591,7 +923,7 @@ export const LessonPlayerModal: React.FC = () => {
                 </h4>
 
                 <div className="space-y-4 max-h-[300px] overflow-y-auto pr-1">
-                  {activeTrack.modules.map((m) => (
+                  {lessonTrack.modules.map((m) => (
                     <div key={m.id} className="space-y-1">
                       <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                         {m.title}
